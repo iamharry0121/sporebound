@@ -586,8 +586,8 @@ function draftCards(R) {
 }
 function vmax() { return PHYS.VMAX * (G.run ? G.run.mods.power : 1); }
 function startLevel(n) {
-  G.level = n;
-  G.w = window.GEN.makeGenWorld(n, G.run.mods);
+  G.level = n; G.tutorial = n < 0;
+  G.w = G.tutorial ? window.GEN.makeBurrowWorld(G.run.mods) : window.GEN.makeGenWorld(n, G.run.mods);
   G.ball = makeBall(G.w.start.x, G.w.start.y);
   G.lastSafe = { x: G.w.start.x, y: G.w.start.y }; G.safeT = 0; G.airT = 0;
   G.phase = 'play'; G.phaseT = 0; G.roomT = 0; G.particles = []; G.popups = []; G.fx = []; G.orbs = []; G.trail = [];
@@ -600,9 +600,11 @@ function startLevel(n) {
   resetAirCharges();
   fx('warp', G.ball.x, G.ball.y, { sc: 0.8 });
   VX.clear(); G.fade = 0; G.leaving = false; VX.iris(1, VW / 2, VH * 0.55, 0.8);
-  saveProgress();
+  if (G.tutorial) G.oracleNext = 1e9; else saveProgress();
 }
-function newGame() { G.run = newRun(); G.time = 0; G.flies = 0; G.kills = 0; CB.S.kills = 0; G.artifacts = []; G.draft = null; startLevel(0); }
+const burrowDone = () => { try { return !!localStorage.getItem('sporebound_burrow'); } catch (e) { return true; } };
+function newGame(tutorial) { G.run = newRun(); G.time = 0; G.flies = 0; G.kills = 0; CB.S.kills = 0; G.artifacts = []; G.draft = null; startLevel(tutorial ? -1 : 0); }
+function skipTutorial() { try { localStorage.setItem('sporebound_burrow', '1'); } catch (e) { } newGame(false); }
 function continueGame() {
   const S = G.save; if (!S) return newGame();
   G.run = newRun();
@@ -622,11 +624,11 @@ const TUT = { flings: (() => { try { return +localStorage.getItem('sporebound_tu
 function tutCount() { if (TUT.flings >= 2) return; TUT.flings++; AU.nice && AU.nice(); try { localStorage.setItem('sporebound_tut', String(TUT.flings)); } catch (e) { } }
 function clearSave() { G.save = null; try { localStorage.removeItem('sporebound_story_save'); } catch (e) { } }
 function resetAirCharges() { if (G.ball && G.run) { G.ball.jumps = G.run.airJumps; G.ball.slings = G.run.airSlings; G.ball.skips = G.run.mods.skips; G.ball.coyote = Math.max(G.ball.coyote, G.ball.grounded || G.ball.vy === 0 ? PHYS.COYOTE : 0); } }
-const MENU = () => [...(G.save ? [{ id: 'continue', label: `Continue  -  level ${G.save.level + 1} of ${LEVELS}` }] : []), { id: 'story', label: 'Story  -  7 artifacts and a garden' }, { id: 'endless', label: 'Endless  -  coming soon', disabled: true }];
+const MENU = () => [...(G.save ? [{ id: 'continue', label: `Continue  -  level ${G.save.level + 1} of ${LEVELS}` }] : []), { id: 'story', label: 'Story  -  7 artifacts and a garden' }, { id: 'tutorial', label: 'Tutorial  -  about a minute' }, { id: 'endless', label: 'Endless  -  coming soon', disabled: true }];
 function menuSelect(i) {
   const it = MENU()[i]; if (!it || it.disabled) { AU.tick(); return; }
   AU.ui();
-  if (it.id === 'continue') continueGame(); else newGame();
+  if (it.id === 'continue') continueGame(); else if (it.id === 'story') newGame(!burrowDone()); else newGame(it.id === 'tutorial');
 }
 
 // input
@@ -641,6 +643,7 @@ screen.addEventListener('pointerdown', e => {
   if (e.pointerType === 'touch') G.touch = true;
   try { screen.setPointerCapture(e.pointerId); } catch (_) { }
   const p = toGame(e);
+  if (G.tutorial && G.phase === 'play' && p.x > VW - 120 && p.y > 22 && p.y < 44) { skipTutorial(); return; }
   if (G.stuckHint && G.phase === 'play' && Math.abs(p.x - VW / 2) < 90 && Math.abs(p.y - (VH - 35)) < 13) { unstick(); return; }
   if (G.state === 'title' && introK() < INTRO) { G.introSkip = true; return; }
   if (G.state === 'title') { if (ready()) { const i = menuHit(p); if (i >= 0) { G.menu = i; menuSelect(i); } } return; }
@@ -742,6 +745,7 @@ window.addEventListener('keydown', e => {
   if ((e.code === 'KeyF' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') && canSling()) { G.kbAim.on = true; G.kbAim.a = G.ball.vx < -5 || (G.w.mirror && G.ball.vx <= 5) ? 135 : 45; AU.tick(); return; }
   if (HOP_KEYS.includes(e.code)) G.hopQueued = true;
   if (e.code === 'KeyE' || e.code === 'KeyJ') CB.autoBlast();
+  if (e.code === 'KeyK' && G.tutorial && G.phase === 'play') { skipTutorial(); return; }
   if (e.code === 'KeyR') { if (G.stuckHint || (G.stuck && G.stuck.t > 4 && G.stuck.tries >= 3)) unstick(); else { G.ball.vx = G.ball.vy = 0; die(true); } }
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
@@ -813,7 +817,7 @@ function drawTips() {
   ctx.globalAlpha = 1;
 }
 function tipCheck() {      // teach each thing the first time it matters
-  const b = G.ball, R = G.run; if (!b || !R || G.w.garden || CB.elderActive()) return;
+  const b = G.ball, R = G.run; if (!b || !R || G.w.garden || G.tutorial || CB.elderActive()) return;
   if (G.level === 0 && R.elderDone && G.roomT > 1) tip('death', 'Every death grows a mutation. You come back stronger.');
   if (G.level === 0 && R.elderDone && G.roomT > 1.5) tip('arrow', 'Follow the arrow to the glowing artifact');
   if ((G.sprouts || []).length) tip('sprout', 'You fell, so a glowcap grew. Bounce on it!');
@@ -946,7 +950,7 @@ function fixedUpdate(dt) {
     else if (r === 'sink') sink();
   } else if (G.phase === 'dead') {
     CB.updateElder(dt); CB.fxTick(dt);
-    if (G.phaseT > 1.25 + (G.deadHold || 0)) { G.deadHold = 0; if (G.eaten) { G.eaten = false; stripMutations(); respawn(); } else if (R.dna <= 0) openDraft(); else respawn(); }
+    if (G.phaseT > 1.25 + (G.deadHold || 0)) { G.deadHold = 0; if (G.eaten) { G.eaten = false; stripMutations(); respawn(); } else if (R.dna <= 0 && G.tutorial) { R.dna = R.dnaMax; respawn(); popup('Out there, dying grows a mutation. Here you just get back up.', G.ball.x, G.ball.y - 22, '#c2bba8'); } else if (R.dna <= 0) openDraft(); else respawn(); }
   } else if (G.phase === 'cleared') {
     const g = w.goal; b.x += (g.x - b.x) * Math.min(1, dt * 4); b.y += (g.y - b.y) * Math.min(1, dt * 4);
     if (G.phaseT > 3.9 && !G.iris && !G.leaving) { G.leaving = true; VX.iris(-1, G.ball.x - G.cam.x, G.ball.y - G.cam.y, G.w.garden ? 1.4 : 0.7, () => { G.leaving = false; if (G.w.garden) finish(); else nextLevel(); }); }
@@ -1008,7 +1012,8 @@ function lostInDark() {
 }
 function artifactFound() {
   G.phase = 'cleared'; G.phaseT = 0;
-  if (!G.artifacts.includes(G.level)) G.artifacts.push(G.level);
+  if (G.tutorial) { try { localStorage.setItem('sporebound_burrow', '1'); } catch (e) { } }
+  else if (!G.artifacts.includes(G.level)) G.artifacts.push(G.level);
   AU.holed(true);
   const g = G.w.goal, col = G.w.L.info.artifact[2];
   fx('light', g.x, g.y, { sc: 1 }); fx('sparkG', g.x, g.y, { sc: 1.6 });
@@ -1017,6 +1022,7 @@ function artifactFound() {
   G.ball.vx = G.ball.vy = 0; G.oracle = null;
 }
 function nextLevel() {
+  if (G.tutorial) { newGame(false); return; }
   if (G.level + 1 < LEVELS) startLevel(G.level + 1); else startGarden();
 }
 /* the garden of rebirth, the last map */
@@ -2054,7 +2060,8 @@ const LEVEL_MOOD = [
   { haze: [150, 100, 70], night: [26, 14, 8], spore: ['#ffd29a', '#ff9a4a'] },        // Lantern Mire: ember
   { haze: [70, 46, 96], night: [12, 6, 20], spore: ['#e6c8ff', '#b07aff'] },          // Last Mire: abyss violet
 ];
-const mood = () => LEVEL_MOOD[Math.min(6, Math.max(0, G.level))];
+const BURROW_MOOD = { haze: [214, 190, 150], night: [24, 18, 12], spore: ['#ffe2b0', '#ffb35c'] };
+const mood = () => G.tutorial ? BURROW_MOOD : LEVEL_MOOD[Math.min(6, Math.max(0, G.level))];
 const LEVEL_DEPTH = [0.04, 0.14, 0.26, 0.38, 0.5, 0.62, 0.74];     // how far the background has sunk into the dark
 function worldLights() {
   const L = [], w = G.w, b = G.ball;
@@ -2070,7 +2077,7 @@ function worldLights() {
   return L;
 }
 function drawWorldLight(cx, cy) {
-  const base = G.level >= LEVELS ? 0 : LEVEL_DARK[Math.min(LEVEL_DARK.length - 1, G.level)] || 0;
+  const base = G.level >= LEVELS ? 0 : LEVEL_DARK[G.tutorial ? 1 : Math.min(LEVEL_DARK.length - 1, G.level)] || 0;
   const amb = Math.max(base * (1 - 0.4 * (G.bloomK || 0)), (G.dark || 0) * 0.92);
   VX.drawLight(cx, cy, worldLights(), amb, G.dark > 0.3 ? [8, 7, 15] : G.w.garden ? [12, 14, 26] : mood().night);
 }
@@ -2106,7 +2113,7 @@ function renderPlay(t, dt) {
   const w = G.w, L = w.L, cam = G.cam, cx = Math.round(cam.x), cy = Math.round(cam.y);
   drawWorldBackground(t);
   if (G.w.garden) { drawGardenSky(t); drawGodRays(t, cam.x); }
-  { const dpt = Math.max(G.level >= LEVELS ? 0 : LEVEL_DEPTH[Math.min(LEVEL_DEPTH.length - 1, G.level)], (G.dark || 0) * 0.85) * (1 - 0.35 * (G.bloomK || 0)); if (dpt > 0) { const nc = G.w.garden ? [10, 9, 24] : mood().night; ctx.fillStyle = `rgba(${nc[0]},${nc[1]},${nc[2]},${dpt})`; ctx.fillRect(0, 0, VW, VH); } }
+  { const dpt = Math.max(G.level >= LEVELS ? 0 : LEVEL_DEPTH[G.tutorial ? 1 : Math.min(LEVEL_DEPTH.length - 1, G.level)], (G.dark || 0) * 0.85) * (1 - 0.35 * (G.bloomK || 0)); if (dpt > 0) { const nc = G.w.garden ? [10, 9, 24] : mood().night; ctx.fillStyle = `rgba(${nc[0]},${nc[1]},${nc[2]},${dpt})`; ctx.fillRect(0, 0, VW, VH); } }
   const [sx, sy] = VX.cameraOffset(t, dt);
   ctx.save(); ctx.translate(-cx + sx, -cy + sy);
   const vis = [];
@@ -2120,6 +2127,11 @@ function renderPlay(t, dt) {
   drawFlora(t, false);
   for (const c of w.caps) if (Math.abs(c.ox - cam.x - VW / 2) < VW) drawCap(c);
   drawSprouts(t);
+  if (w.signs) for (const sg of w.signs) if (Math.abs(sg.x - cam.x - VW / 2) < VW) {       // tutorial signposts
+    const msg = G.touch ? sg.ts : sg.s, w2 = textWidth(msg) + 14, x = Math.round(sg.x - w2 / 2), y = Math.round(sg.y + Math.sin(t * 1.5 + sg.x) * 1.5);
+    ctx.fillStyle = '#3a2a22'; ctx.fillRect(Math.round(sg.x), y + 14, 2, 3 * TS - 14);
+    pill(x, y, w2); text(msg, sg.x, y + 3, 1, MEM.text, 'center');
+  }
   w.flies.forEach((f, i) => { if (Math.abs(f.x - cam.x - VW / 2) < VW && Math.abs(f.y - cam.y - VH / 2) < VH) drawFly(f, t, i); });
   if (w.garden) { const g = G.garden; for (const p of g.peds) drawPedestal(p, t); const e = g.elder, sq = e.hug > 0 ? Math.sin(Math.min(1, (1.6 - e.hug) / 1.6) * Math.PI) * 0.06 : 0; ctx.save(); ctx.translate(e.x, e.gy); ctx.scale(1 + sq, 1 - sq); CB.anim(ctx, 'el_sleep', t * 3, 0, 0, -1); ctx.restore(); drawFigure(w.goal.x + 2, w.goal.y + 26, t); }
   else drawArtifact(w.goal, t, L.info, G.phase === 'cleared' ? Math.min(1, G.phaseT) : 0);
@@ -2166,7 +2178,7 @@ function renderPlay(t, dt) {
   // photo mode (for store screenshots, set from code): no hud, logo is optional
   if (G.photo) { if (G.photo === 'cover') { const L = G.photoLogo || {}; drawLogo(t, L.y ?? G.photoY ?? 40, L.sc || 5, L.x ?? VW / 2, L.tag || 2); } if (G.photo === 'oracle') drawOracle(t); return; }
   // hud
-  const lvl = G.w.garden ? L.info.name : `Level ${G.level + 1}/${LEVELS}  -  ${L.info.name}`;
+  const lvl = G.w.garden ? L.info.name : G.tutorial ? `Tutorial  -  ${L.info.name}` : `Level ${G.level + 1}/${LEVELS}  -  ${L.info.name}`;
   pill(30, 4, textWidth(lvl) + 16); text(lvl, 38, 7, 1, MEM.text);
   const alt = Math.round(-(G.ball.y - w.start.y) / TS);
   const altS = (alt > 0 ? '+' : '') + alt + 'm';
@@ -2189,6 +2201,7 @@ function renderPlay(t, dt) {
   drawOracle(t);
   drawTouchButtons();
   drawTips();
+  if (G.tutorial && G.phase === 'play') { const m = G.touch ? 'Skip tutorial  >' : 'Skip tutorial (K)  >', w2 = textWidth(m) + 14; pill(VW - w2 - 8, 26, w2); text(m, VW - 8 - w2 / 2, 29, 1, MEM.dim, 'center'); }
   if (G.stuckHint && G.phase === 'play') { membrane(VW / 2 - 90, VH - 48, 180, 26, 8); text(G.touch ? 'Stuck? Tap here to get out' : 'Stuck? Click here or press R', VW / 2, VH - 39, 1, '#9ff4dc', 'center'); }
   if (!G.oracle && G.phase === 'play' && G.askCd <= 0 && !G.touch && canListen()) text('Q: listen', 34, VH - 14, 1, 'rgba(200,190,255,0.55)', 'left', null);
   if (G.roomT < 8 && G.phase === 'play' && G.level === 0 && !G.touch) {
@@ -2199,19 +2212,19 @@ function renderPlay(t, dt) {
   if (G.roomT < 2.6 && G.phase === 'play') {
     const k = G.roomT < 0.3 ? G.roomT / 0.3 : G.roomT > 2.1 ? (2.6 - G.roomT) / 0.5 : 1;
     ctx.globalAlpha = Math.max(0, k);
-    text(`Level ${G.level + 1}`, VW / 2, 104, 2, '#9ff4dc', 'center');
+    text(G.tutorial ? 'Tutorial' : `Level ${G.level + 1}`, VW / 2, 104, 2, '#9ff4dc', 'center');
     text(L.info.name, VW / 2, 132, 4, MEM.text, 'center');
-    text(`Somewhere here lies the ${L.info.artifact[0].replace(/^The /, '')}.`, VW / 2, 176, 1, L.info.artifact[2], 'center');
+    text(G.tutorial ? 'Nothing here can hurt you for long. Try everything.' : `Somewhere here lies the ${L.info.artifact[0].replace(/^The /, '')}.`, VW / 2, 176, 1, L.info.artifact[2], 'center');
     ctx.globalAlpha = 1;
   }
   if (G.phase === 'cleared' && !G.w.garden) {
     const k = Math.min(1, G.phaseT * 3), A = L.info.artifact;
     ctx.globalAlpha = k;
     membrane(VW / 2 - 160, 110, 320, 124, 16, { dots: 14, glow: 0.25, edge: A[2] });
-    text(`Artifact ${G.level + 1} of ${LEVELS}`, VW / 2, 120, 1, MEM.dim, 'center');
+    text(G.tutorial ? 'Tutorial complete' : `Artifact ${G.level + 1} of ${LEVELS}`, VW / 2, 120, 1, MEM.dim, 'center');
     text(A[0], VW / 2, 136, 3, A[2], 'center');
     text(`"${A[1]}"`, VW / 2, 176, 1, MEM.text, 'center');
-    text(G.roomSpores ? `Fell ${G.roomSpores} time${G.roomSpores === 1 ? '' : 's'} (each fall grows in the garden)  -  ${fmtTime(G.roomT)}` : `Not a single fall  -  ${fmtTime(G.roomT)}`, VW / 2, 194, 1, '#9ff4ff', 'center');
+    if (G.tutorial) text('Now for real. Good luck.', VW / 2, 194, 1, '#9ff4ff', 'center'); else text(G.roomSpores ? `Fell ${G.roomSpores} time${G.roomSpores === 1 ? '' : 's'} (each fall grows in the garden)  -  ${fmtTime(G.roomT)}` : `Not a single fall  -  ${fmtTime(G.roomT)}`, VW / 2, 194, 1, '#9ff4ff', 'center');
     if (G.phaseT > 1.2) { ctx.globalAlpha = k * (0.5 + 0.5 * Math.sin(t * 4)); text(G.touch ? 'Tap to continue' : 'Space or click to continue', VW / 2, 214, 1, MEM.dim, 'center'); }
     ctx.globalAlpha = 1;
   }
