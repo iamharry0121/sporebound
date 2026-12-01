@@ -223,7 +223,7 @@ window.makeCombat = function (A) {
     let dx = tx - b.x, dy = ty - b.y; const t0 = Math.hypot(dx, dy) / sp;
     dy -= 0.5 * TOX_G * t0 * t0;                         // aim a bit high so the arc goes right through where u clicked
     const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
-    S.toxins.push({ x: b.x + dx * 7, y: b.y + dy * 7, vx: dx * sp, vy: dy * sp, life: 1.1, dmg: R.toxDmg, trail: [] });
+    S.toxins.push({ x: b.x + dx * 7, y: b.y + dy * 7, vx: dx * sp, vy: dy * sp, life: 1.1, dmg: R.toxDmg * (1 + 0.2 * Math.max(0, G.level - 2)), trail: [] });      // toxin keeps up with the mutated rivals
     S.cd = R.toxCd;
     if (!b.grounded) { b.vx -= dx * 28; b.vy -= dy * 28; }       // lil recoil in the air
     AU.blast(); S.splats.push({ x: b.x + dx * 8, y: b.y + dy * 8, t: 0.12 });
