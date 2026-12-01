@@ -7,7 +7,6 @@ The code in this repo is MIT, but the stuff in this folder isn't.
 **Third-party files** in here keep their own licenses:
 
 - `fx/`: effect sprites from the Super Pixel Effects Gigapack by unTied Games (credit required, no reselling)
-- `enemies/src/` and the pixel fonts in `fonts/`: CC0
-- `fonts/PixelifySans-Bold.woff2`: Pixelify Sans, SIL Open Font License 1.1 (see `fonts/PixelifySans-OFL.txt`)
+- `enemies/src/` and `fonts/`: CC0
 
 The swamp tileset and backgrounds (Fantasy Swamp Forest by The Flavare) aren't in the repo at all, since their license doesn't allow redistribution.
