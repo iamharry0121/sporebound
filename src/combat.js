@@ -313,6 +313,7 @@ window.makeCombat = function (A) {
     if (e.alert > 0) e.face = Math.sign(P.x - e.x) || e.face; else if (Math.abs(e.vx) > 4) e.face = Math.sign(e.vx);
     // dodge a blast thats coming at it: hop to the side if its gonna hit
     if (e.ground && e.dodgeCd <= 0 && e.alert > 0) for (const t of S.toxins) {
+      if (t.nd) continue;
       const rx = e.x - t.x, ry = e.y - 3 - t.y, vv = t.vx * t.vx + t.vy * t.vy, tt = (rx * t.vx + ry * t.vy) / vv;
       if (tt > 0 && tt < 0.28 && Math.hypot(rx - t.vx * tt, ry - t.vy * tt) < 13 && rnd() < 0.55 + G.prog * 0.3) {
         e.vy = -250; e.vx = (Math.sign(t.vx) || 1) * -40 + (rnd() < 0.5 ? -1 : 1) * 70; e.dodgeCd = 2.6; e.sq = 1; e.charge = 0; S.stats.dodges++; AU.leap(); break;
@@ -392,6 +393,7 @@ window.makeCombat = function (A) {
     if (e.state === 'awake') e.face = Math.sign(P.x - e.x) || e.face;
     // dart away if a blast is about to land
     if (e.dodgeCd <= 0) for (const t of S.toxins) {
+      if (t.nd) continue;
       const rx = e.x - t.x, ry = e.y - t.y, vv = t.vx * t.vx + t.vy * t.vy, tt = (rx * t.vx + ry * t.vy) / vv;
       if (tt > 0 && tt < 0.3 && Math.hypot(rx - t.vx * tt, ry - t.vy * tt) < 13 && rnd() < 0.45 + G.prog * 0.35) {
         const pdx = -t.vy, pdy = t.vx, pl = Math.hypot(pdx, pdy) || 1, s = rnd() < 0.5 ? -1 : 1;
