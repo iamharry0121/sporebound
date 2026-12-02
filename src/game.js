@@ -316,6 +316,13 @@ const pick = (arr, i) => arr[Math.floor(hash(i) * arr.length) % arr.length];
 function tile(c, [sx, sy], dx, dy, off = 0) { c.drawImage(IMG.tp, (sx + off) * TS, sy * TS, TS, TS, dx, dy, TS, TS); }
 function spr(c, name, dx, dy, w, h) { const s = SPR[name]; c.drawImage(IMG.tp, s[0], s[1], s[2], s[3], Math.round(dx), Math.round(dy), w || s[2], h || s[3]); }
 
+const GROUPS = [
+  { id: 'hardy', col: '#e0564c', ids: ['membrane', 'strand', 'secondwind', 'sticky'] },
+  { id: 'swift', col: '#4aa8ff', ids: ['stem', 'feather', 'wing', 'springcap', 'rubber'] },
+  { id: 'venom', col: '#b46ae0', ids: ['rapid', 'potent', 'thorns', 'devour'] },
+  { id: 'attuned', col: '#ffa040', ids: ['hydro', 'undertow', 'kin', 'lure', 'truesight', 'homing'] },
+];
+const groupCount = (R, g) => R && R.owned ? g.ids.reduce((n, id) => n + (R.owned[id] || 0), 0) : 0;
 const MUTATIONS = [
   { id: 'membrane', name: 'Thick Membrane', r: 0, max: 3, icon: 'shield', desc: 'Splashes and falls cost 20% less DNA.', apply: R => { R.splashCost *= 0.8; } },
   { id: 'springcap', name: 'Springy Caps', r: 0, max: 3, icon: 'glow', desc: 'Big mushrooms launch you 15% harder.', apply: R => { R.mods.padPower *= 1.15; } },
@@ -417,6 +424,15 @@ function drawDNABar(t) {
     const pulse = low && Math.sin(t * 6) > 0;
     pxRound(ctx, I.x, I.y, I.w, I.h, 4, pulse ? '#7a2a3a' : '#1f6f5e', top);
     pxRound(ctx, I.x + 2, I.y, I.w - 4, I.h, 2, pulse ? '#c4505e' : '#3fae84', top);
+    if (!pulse) {                        // each mutation recolours a band of the strand, grouped from the bottom up
+      const slot = I.h / 14; let yb = I.y + I.h - 2;
+      for (const g of GROUPS) {
+        const n = groupCount(R, g); if (!n) continue;
+        const y0 = Math.max(I.y + top, Math.round(yb - n * slot));
+        if (y0 < yb) { ctx.globalAlpha = 0.85; ctx.fillStyle = g.col; ctx.fillRect(I.x + 2, y0, I.w - 4, Math.round(yb - y0)); ctx.globalAlpha = 1; }
+        yb -= n * slot;
+      }
+    }
     for (let y = I.y + top; y < I.y + I.h - 1; y += 2) {
       const ph = (y - t * 26) * 0.2, cx = I.x + I.w / 2 - 0.5;
       const a = Math.round(cx + Math.sin(ph) * 3), b = Math.round(cx - Math.sin(ph) * 3);
@@ -761,6 +777,7 @@ window.addEventListener('keydown', e => {
   if (HOP_KEYS.includes(e.code)) G.hopQueued = true;
   if (e.code === 'KeyE' || e.code === 'KeyJ') CB.autoBlast();
   if (e.code === 'KeyK' && G.tutorial && G.phase === 'play') { skipTutorial(); return; }
+  if (G.phase === 'play' && !G.paused) { const mk = { KeyZ: 'z', KeyX: 'x', KeyC: 'c', KeyV: 'v' }[e.code]; if (mk) { useMove(mk); return; } }
   if (e.code === 'KeyR') { if (G.stuckHint || (G.stuck && G.stuck.t > 4 && G.stuck.tries >= 3)) unstick(); else { G.ball.vx = G.ball.vy = 0; die(true); } }
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
@@ -851,7 +868,7 @@ function plantSprout(x, y, count) {
       const sp = G.sprouts || (G.sprouts = []);
       const F = G.run.falls || (G.run.falls = []), note = (G.capn = (G.capn || 0) + 1) - 1;      // counts per level so the recap matches
       if (!G.tutorial && F.length < 300) F.push({ lv: G.level, x: tx * TS + 8 });
-      sp.push({ x: tx * TS + 8, y: ty * TS, t: 0, sq: 0, water: t === '~', note }); if (sp.length > 8) sp.shift();
+      sp.push({ x: tx * TS + 8, y: ty * TS, t: 0, sq: 0, water: t === '~', note }); if (sp.length > 12) sp.shift();
       if (count) { G.run.spores++; G.sporePop = 1; }
       if (!G.run.sprouted) { G.run.sprouted = true; G.sproutMsg = 2.5; }
       return;
@@ -862,7 +879,7 @@ function updateSprouts(dt) {
   const b = G.ball;
   for (const s of G.sprouts || []) {
     s.t += dt; if (s.sq > 0) s.sq = Math.max(0, s.sq - dt * 4);
-    if (!s.popped && s.t > 0.45) { s.popped = true; s.sq = 1; AU.capPop(s.note || 0); burst(s.x, s.y - 10, 8, { color: ['#9ff4ff', '#e0fff8', '#c8fff0'], speed: 70, life: 0.6, g: -20 }); }
+    if (!s.popped && s.t > 0.45) { s.popped = true; s.sq = 1; AU.capPop(s.note || 0); if (CB.areaHit(s.x, s.y - 10, 34, 1)) VX.ring(s.x, s.y - 10, 34, { col: '#9ff4ff', speed: 160 }); burst(s.x, s.y - 10, 8, { color: ['#9ff4ff', '#e0fff8', '#c8fff0'], speed: 70, life: 0.6, g: -20 }); }
     const top = s.y - sproutH(s) + 4;
     if (G.phase === 'play' && s.t > 1.2 && b.vy > 40 && Math.abs(b.x - s.x) < 10 && b.y + PHYS.R > top - 2 && b.y + PHYS.R < top + 8) {
       b.y = top - PHYS.R; b.vy = -Math.max(380, b.vy * 0.75); s.sq = 1; AU.cap(); resetAirCharges(); capBounce(s, top);
@@ -900,8 +917,50 @@ function drawRecap(t) {      // this level's falls, popping up along the way you
   });
   ctx.fillStyle = '#fff6e0'; ctx.fillRect(x0 - 2, y - 2, 3, 3); ctx.fillStyle = w.L.info.artifact[2]; ctx.fillRect(x1 - 1, y - 2, 3, 3);
 }
+// four hard-coded moves on Z X C V, each on its own cooldown
+const MOVES = { z: { cd: 0, max: 1.2 }, x: { cd: 0, max: 2.5 }, c: { cd: 0, max: 3 }, v: { cd: 0, max: 5 } };
+function useMove(k) {
+  const b = G.ball, m = MOVES[k]; if (!b || G.phase !== 'play' || G.paused || m.cd > 0 || G.w.garden) return;
+  m.cd = m.max; const dir = Math.sign(b.vx) || G.facing || 1;
+  if (k === 'z') {      // spore dash: a burst forward that cuts through rivals
+    b.vx = dir * 420; b.vy = Math.min(b.vy, -60); G.dashT = 0.25; AU.shoot(0.6);
+    burst(b.x, b.y, 10, { color: ['#9ff4ff', '#ffffff'], speed: 120, life: 0.35, angle: dir > 0 ? Math.PI : 0, spread: 0.7 });
+  } else if (k === 'x') {      // thorn whirl: a ring of spinning spores that shreds anything close
+    G.whirlT = 1.4; AU.blast();
+  } else if (k === 'c') {      // cap slam: drop like a stone, shockwave on landing (or right away on the ground)
+    if (b.grounded) slamHit(); else { b.vx *= 0.2; b.vy = 560; G.slamming = true; }
+  } else if (k === 'v') {      // spore nova: toxin in every direction
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; CB.S.toxins.push({ x: b.x, y: b.y, vx: Math.cos(a) * 300, vy: Math.sin(a) * 300, life: 0.6, dmg: G.run.toxDmg * 1.2, trail: [] }); }
+    VX.ring(b.x, b.y, 50, { col: '#b6ff5a', speed: 260 }); AU.blast(); G.hitstop = Math.max(G.hitstop || 0, 0.06); G.flashA = Math.max(G.flashA || 0, 0.2); G.flashCol = '#d8ffb0';
+  }
+}
+function slamHit() {
+  const b = G.ball; G.slamming = false; const n = CB.areaHit(b.x, b.y, 60, 2);
+  VX.ring(b.x, b.y + 4, 60, { col: '#ffe9a8', speed: 300 }); burst(b.x, b.y + 5, 18, { color: ['#cbb894', '#ffe9a8', '#ffffff'], speed: 160, life: 0.5, g: 200 });
+  AU.thump(1); G.hitstop = Math.max(G.hitstop || 0, n ? 0.09 : 0.05); VX.kick(0.12, 0, 3);
+}
+function updateMoves(dt) {
+  for (const k in MOVES) MOVES[k].cd = Math.max(0, MOVES[k].cd - dt);
+  const b = G.ball; if (!b) return;
+  if (G.dashT > 0) { G.dashT -= dt; CB.areaHit(b.x, b.y, 10, 1) && (G.dashT = 0); }
+  if (G.whirlT > 0) { G.whirlT -= dt; G.whirlTick = (G.whirlTick || 0) - dt; if (G.whirlTick <= 0) { G.whirlTick = 0.2; CB.areaHit(b.x, b.y, 22, 1); } }
+  if (G.slamming && b.grounded) slamHit();
+}
+function drawMoves(t) {
+  const b = G.ball; if (!b) return;
+  if (G.whirlT > 0) for (let i = 0; i < 10; i++) { const a = t * 12 + i / 10 * Math.PI * 2, r = 16 + Math.sin(t * 20 + i) * 2; ctx.fillStyle = i % 2 ? '#b6ff5a' : '#e8ffb0'; ctx.fillRect(Math.round(b.x + Math.cos(a) * r), Math.round(b.y + Math.sin(a) * r * 0.7), 2, 2); }
+  if (G.slamming) { ctx.fillStyle = '#ffe9a8'; for (let k = 1; k < 5; k++) ctx.fillRect(Math.round(b.x) - 1, Math.round(b.y - 8 - k * 5), 2, 3); }
+}
+function drawMoveBar() {      // tiny cooldown chips bottom-centre
+  if (G.touch || G.phase !== 'play') return;
+  const keys = ['z', 'x', 'c', 'v'], names = ['dash', 'whirl', 'slam', 'nova'], w = 46, x0 = VW / 2 - (w * 4 + 6) / 2, y = VH - 20;
+  keys.forEach((k, i) => { const m = MOVES[k], x = x0 + i * (w + 2), r = m.cd / m.max;
+    pill(x, y, w); ctx.fillStyle = 'rgba(0,0,0,0.5)'; if (r > 0) ctx.fillRect(x + 2, y + 2, Math.round((w - 4) * r), 10);
+    text(k.toUpperCase() + ' ' + names[i], x + w / 2, y + 3, 1, r > 0 ? MEM.dim : '#eaff8a', 'center'); });
+}
 function capBounce(s, top) {
-  const b = G.ball; G.capChain = (G.capChain || 0) + 1; s.bloom = 1; G.hitstop = Math.max(G.hitstop || 0, G.capChain > 1 ? 0.03 : 0.08);
+  const b = G.ball; G.capChain = (G.capChain || 0) + 1; s.bloom = 1;
+  if (!s.healed) { s.healed = true; G.run.dna = Math.min(G.run.dnaMax, G.run.dna + 4); popup('+4 DNA', s.x, top - 10, '#b6ffb0'); } G.hitstop = Math.max(G.hitstop || 0, G.capChain > 1 ? 0.03 : 0.08);
   if (G.capChain > 1) { AU.chain(G.capChain); popup('x' + G.capChain, b.x, b.y - 14, G.capChain >= 4 ? '#ffe9a8' : '#9ff4ff'); G.chainPop = 1; }
   if (!G.run.capMoment) {      // the first time a fall pays you back
     G.run.capMoment = true; G.slowT = 0.9; AU.bloomChime(); if (tipNow && tipNow.id === 'sprout') tipNow = null;
@@ -1003,7 +1062,7 @@ function fixedUpdate(dt) {
     if (!b.grounded && Math.hypot(b.vx, b.vy) < 14) { G.wedgeT = (G.wedgeT || 0) + dt; if (G.wedgeT > 0.3) { b.coyote = Math.max(b.coyote, PHYS.COYOTE); resetAirCharges(); } } else G.wedgeT = 0;
     CB.update(dt);
     if (G.phase !== 'play') return;      // a rival mightve just taken ur last dna
-    unstuckCheck(dt); tipCheck();
+    unstuckCheck(dt); tipCheck(); updateMoves(dt);
     // remember the last safe spot so we can respawn there
     const tx0 = Math.floor((b.x - 9) / TS), tx1 = Math.floor((b.x + 9) / TS), ty = Math.floor((b.y + PHYS.R + 2) / TS);
     const footing = ['#', '-'].includes(tileAt(w, tx0, ty)) && ['#', '-'].includes(tileAt(w, tx1, ty));
@@ -1800,6 +1859,59 @@ function drawBall(b, t, alpha = 1) {
     ctx.fillStyle = PUFF_SPORES[k]; ctx.fillRect(Math.round(b.x + Math.sin(t * 2 + k * 2) * 1.5), Math.round(top - 1 - ph * 6), 1, 1);
   }
   ctx.globalAlpha = 1;
+  if (G.run && G.state === 'play') drawPuffMods(b, t, top);
+}
+const PUFF_MODS = [
+  { id: 'phase', seg: true, slot: 'eye' }, { id: 'pulse', seg: true, slot: 'top' },
+  { id: 'anchor', seg: true, slot: 'feet' }, { id: 'cloud', seg: true, slot: 'aura' },
+];
+function puffMods() {
+  const R = G.run, used = {}, out = []; if (!R || !R.owned) return out;
+  for (const m of PUFF_MODS) if (!used[m.slot] && R.owned[m.id]) { used[m.slot] = 1; out.push(m.id); }
+  return out;
+}
+function drawGroupMods(b, t) {
+  const R = G.run, x = Math.round(b.x), y = Math.round(b.y), P = (px, py, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(px), Math.round(py), 1, 1); };
+  const tier = n => n >= 4 ? 3 : n >= 2 ? 2 : n;
+  const hd = tier(groupCount(R, GROUPS[0])), sw = Math.min(3, groupCount(R, GROUPS[1])), vn = tier(groupCount(R, GROUPS[2])), at = tier(groupCount(R, GROUPS[3]));
+  if (at) {                                       // attuned: a warm rim glow and an orbiting mote
+    ctx.globalAlpha = 0.25 + at * 0.15;
+    for (let a = 0; a < 32; a++) { const r = a / 32 * Math.PI * 2; P(x + Math.cos(r) * 7, y + Math.sin(r) * 7, a % 2 ? '#e8903e' : '#ffb35c'); }
+    ctx.globalAlpha = 1; const m = t * 2.2; P(x + Math.cos(m) * 10, y + Math.sin(m) * 6 - 2, '#ffe2a8');
+  }
+  if (hd) {                                       // hardy: a red rind around the lower shell
+    const span = [0.5, 0.9, 1.25][hd - 1];
+    for (let a = -span; a <= span; a += 0.12) { const r = Math.PI / 2 + a; P(x + Math.cos(r) * 6.2, y + Math.sin(r) * 6.2, Math.abs(a) > span - 0.2 ? '#a83a34' : '#7a2a2a'); }
+    if (hd > 2) { P(x - 4, y + 4, '#ffb0a0'); P(x + 4, y + 4, '#ffb0a0'); }
+  }
+  if (sw) {                                       // swift: a black implant down the back, a green light per mutation
+    const back = -(Math.sign(b.vx) || G.facing || 1), sx = k => x + back * k;
+    for (const [k, dy] of [[5, -4], [6, -3], [6, -2], [6, -1], [6, 0], [6, 1], [5, 2]]) { P(sx(k), y + dy, '#0c0f0c'); P(sx(k - 1), y + dy, '#2a302a'); }
+    [[6, -2], [6, 0], [5, 2]].slice(0, sw).forEach(([k, dy], i) => P(sx(k), y + dy, Math.sin(t * 3 - i) > -0.6 ? '#7dff3a' : '#3a7a20'));
+  }
+  if (vn) {                                       // venom: toxin dripping off the bottom
+    [[-3, 3], [1, 5], [3, 2]].slice(0, vn).forEach(([dx, n], i) => {
+      const len = Math.round(n * (0.6 + 0.4 * Math.sin(t * 2 + i * 1.7)));
+      for (let k = 0; k < len; k++) P(x + dx, y + 6 + k, k < len - 1 ? '#b46ae0' : '#e2b0ff');
+    });
+    P(x - 4, y - 2, '#c88aff'); if (vn > 1) P(x + 4, y - 1, '#c88aff');
+  }
+}
+function drawPuffMods(b, t, top) {
+  const x = Math.round(b.x), y = Math.round(b.y), P = (px, py, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(px), Math.round(py), 1, 1); };
+  drawGroupMods(b, t);
+  for (const id of puffMods()) {
+    if (id === 'wing') { const f = Math.sin(t * 9) > 0 ? 1 : 0; for (const s of [-1, 1]) { P(x + s * 7, y - 2 - f, '#1a1424'); P(x + s * 8, y - 3 - f, '#c9a2ff'); P(x + s * 9, y - 3 - f, '#e6d8ff'); P(x + s * 8, y - 2 - f, '#c9a2ff'); P(x + s * 10, y - 4 - f, '#c9a2ff'); } }
+    else if (id === 'undertow') for (const s of [-1, 1]) for (let k = 0; k < 4; k++) P(x + s * (6 + k * 0.6) + Math.sin(t * 4 + k) * 0.8, y + 2 + k, k < 2 ? '#7fc8ff' : '#3f7fb0');
+    else if (id === 'pulse') for (const s of [-1, 1]) { P(x + s * 2, top - 1, '#1a1424'); P(x + s * 3, top - 2, '#1a1424'); P(x + s * 3, top - 3, Math.sin(t * 6) > 0 ? '#ffffff' : '#d08aff'); }
+    else if (id === 'devour') for (const dx of [-3, 0, 3]) { P(x + dx, top - 1, '#a8402f'); P(x + dx, top - 2 + (dx ? 1 : 0), '#ff8a6a'); }
+    else if (id === 'phase') { P(x, top + 2, '#1a1424'); P(x - 1, top + 3, '#1a1424'); P(x + 1, top + 3, '#1a1424'); P(x, top + 3, Math.sin(t * 3) > -0.8 ? '#d08aff' : '#1a1424'); }
+    else if (id === 'truesight') { if (Math.sin(t * 2.3) > 0.2) { P(x + 4, y - 2, '#a4fff5'); P(x + 5, y - 3, '#ffffff'); } }
+    else if (id === 'homing') for (let k = 0; k < 2; k++) { const a = t * 2.4 + k * Math.PI; P(x + Math.cos(a) * 10, y + Math.sin(a) * 6, '#eaff8a'); }
+    else if (id === 'cloud') for (let k = 0; k < 4; k++) { const a = t * 0.8 + k * 1.6; ctx.globalAlpha = 0.6; P(x + Math.cos(a) * (8 + k), y + Math.sin(a * 1.3) * 5 - 1, k % 2 ? '#b6ff5a' : '#e8ffb0'); ctx.globalAlpha = 1; }
+    else if (id === 'hydro') for (let k = 0; k < 3; k++) { const a = -t * 1.8 + k * 2.1; P(x + Math.cos(a) * 9, y + Math.sin(a) * 5, '#7fc8ff'); }
+    else if (id === 'anchor') for (const dx of [-3, 0, 3]) { const L = b.grounded ? 1 : 3; for (let k = 0; k < L; k++) P(x + dx + (k === 2 ? Math.sign(dx) : 0), y + 6 + k, '#8a6a42'); }
+  }
 }
 /* how far the aim arc reaches: the whole flight on the first two levels, then shorter and shorter */
 const ARC_BY_LEVEL = [7, 7, 2.4, 1.8, 1.4, 1.15, 1];
@@ -2237,6 +2349,7 @@ function renderPlay(t, dt) {
       for (const [name, px, py] of L.chunk(gx, gy).deco) spr(ctx, name, px, py);
   for (const [ccx, ccy, c] of vis) ctx.drawImage(c.terr, ccx * CHUNK_PX, ccy * CHUNK_PX - TS);
   if (w.garden) { drawBlossom(t); drawPetalCarpet(t); drawGardenCaps(t); drawSpiritMotes(t); }
+  drawMoves(t);
   drawFlora(t, false);
   for (const c of w.caps) if (Math.abs(c.ox - cam.x - VW / 2) < VW) drawCap(c);
   drawSprouts(t);
@@ -2321,6 +2434,7 @@ function renderPlay(t, dt) {
   drawOracle(t);
   drawTouchButtons();
   drawTips();
+  drawMoveBar();
   if (G.w && G.w.garden) drawFallCount();
   drawObjective(t);
   if (G.tutorial && G.phase === 'play') { const m = G.touch ? 'Skip tutorial  >' : 'Skip tutorial (K)  >', w2 = textWidth(m) + 14; pill(VW - w2 - 8, 26, w2); text(m, VW - 8 - w2 / 2, 29, 1, MEM.dim, 'center'); }
