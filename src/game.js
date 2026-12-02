@@ -951,12 +951,17 @@ function drawMoves(t) {
   if (G.whirlT > 0) for (let i = 0; i < 10; i++) { const a = t * 12 + i / 10 * Math.PI * 2, r = 16 + Math.sin(t * 20 + i) * 2; ctx.fillStyle = i % 2 ? '#b6ff5a' : '#e8ffb0'; ctx.fillRect(Math.round(b.x + Math.cos(a) * r), Math.round(b.y + Math.sin(a) * r * 0.7), 2, 2); }
   if (G.slamming) { ctx.fillStyle = '#ffe9a8'; for (let k = 1; k < 5; k++) ctx.fillRect(Math.round(b.x) - 1, Math.round(b.y - 8 - k * 5), 2, 3); }
 }
-function drawMoveBar() {      // tiny cooldown chips bottom-centre
+function drawMoveBar() {      // apothecary-style slots bottom-right, one per move
   if (G.touch || G.phase !== 'play') return;
-  const keys = ['z', 'x', 'c', 'v'], names = ['dash', 'whirl', 'slam', 'nova'], w = 46, x0 = VW / 2 - (w * 4 + 6) / 2, y = VH - 20;
-  keys.forEach((k, i) => { const m = MOVES[k], x = x0 + i * (w + 2), r = m.cd / m.max;
-    pill(x, y, w); ctx.fillStyle = 'rgba(0,0,0,0.5)'; if (r > 0) ctx.fillRect(x + 2, y + 2, Math.round((w - 4) * r), 10);
-    text(k.toUpperCase() + ' ' + names[i], x + w / 2, y + 3, 1, r > 0 ? MEM.dim : '#eaff8a', 'center'); });
+  const keys = ['z', 'x', 'c', 'v'], icons = ['arrow', 'helix', 'target', 'glow'], cols = ['#9ff4ff', '#b6ff5a', '#ffe9a8', '#c88aff'];
+  keys.forEach((k, i) => {
+    const m = MOVES[k], x = VW - 112 + i * 26, y = VH - 40, r = m.cd / m.max;
+    ctx.fillStyle = 'rgba(16,12,24,0.75)'; ctx.fillRect(x, y, 22, 22);
+    ctx.fillStyle = cols[i]; ctx.fillRect(x, y, 22, 1); ctx.fillRect(x, y + 21, 22, 1); ctx.fillRect(x, y, 1, 22); ctx.fillRect(x + 21, y, 1, 22);
+    drawIcon(ctx, icons[i], x + 5, y + 5, 1, cols[i]);
+    if (r > 0) { ctx.fillStyle = 'rgba(10,8,16,0.7)'; ctx.fillRect(x + 1, y + 1, 20, Math.round(20 * r)); }
+    text('ZXCV'[i], x + 11, y + 24, 1, r > 0 ? MEM.dim : MEM.text, 'center');
+  });
 }
 function capBounce(s, top) {
   const b = G.ball; G.capChain = (G.capChain || 0) + 1; s.bloom = 1;
