@@ -977,7 +977,7 @@ function useMove(k) {
     else { b.vx = dir * v; b.vy = Math.min(b.vy, st === 'hardy' ? -20 : -60); }
     G.dashT = st === 'swift' ? 0.32 : 0.25; G.dashDmg = st === 'hardy' ? 2 : 1; AU.shoot(0.6);
     VX.sparkBurst(b.x, b.y, st === 'hardy' ? 14 : 10, { col: spk[0], core: spk[1], speed: 180, life: 0.35, angle: dir > 0 ? Math.PI : 0, spread: 0.8 });
-    if (st === 'hardy') { VX.kick(0.1, dir * 3, 0); G.hitstop = Math.max(G.hitstop || 0, 0.04); }
+    if (st === 'hardy') { VX.kick(0.07, dir * 2, 0); G.hitstop = Math.max(G.hitstop || 0, 0.03); }
     if (st === 'venom') G.trailCloud = 0.3;
   } else if (k === 'x') {
     G.whirlT = st === 'hardy' ? 1 : 1.4; G.whirlR = st === 'hardy' ? 26 : st === 'attuned' ? 30 : 22; G.whirlTickMax = st === 'swift' ? 0.12 : 0.2; AU.blast();
@@ -992,7 +992,7 @@ function useMove(k) {
     else if (st === 'attuned') { nova(12, 200, 1, 1.2, G.time); VX.ring(b.x, b.y, 80, { col: '#fff2cc', speed: 160, flat: 1 }); }
     else nova(10, 300, 0.6, 1.2);
     VX.ring(b.x, b.y, 50, { col, speed: 260 }); VX.sparkBurst(b.x, b.y, 18, { col: spk[0], core: spk[1], speed: 220, life: 0.45 });
-    AU.blast(); G.hitstop = Math.max(G.hitstop || 0, 0.06); G.flashA = Math.max(G.flashA || 0, 0.2); G.flashCol = col;
+    AU.blast(); G.hitstop = Math.max(G.hitstop || 0, 0.04);
   }
 }
 function slamHit() {
@@ -1004,7 +1004,7 @@ function slamHit() {
   if (st === 'venom') for (let a = -2; a <= 2; a++) cloud(b.x + a * 14, b.y - 2, 0.5);
   if (st === 'attuned' && n) { G.run.dna = Math.min(G.run.dnaMax, G.run.dna + 3); popup('+3 DNA', b.x, b.y - 16, '#ffe2a8'); }
   if (st === 'swift') { G.dashT = 0.2; G.dashDmg = 1; }
-  AU.thump(1); G.hitstop = Math.max(G.hitstop || 0, n ? 0.09 : 0.05); VX.kick(st === 'hardy' ? 0.2 : 0.12, 0, st === 'hardy' ? 5 : 3);
+  AU.thump(1); G.hitstop = Math.max(G.hitstop || 0, n ? 0.06 : 0.03); VX.kick(st === 'hardy' ? 0.14 : 0.08, 0, st === 'hardy' ? 4 : 2);
 }
 function updateMoves(dt) {
   for (const k in MOVES) MOVES[k].cd = Math.max(0, MOVES[k].cd - dt);
@@ -1198,6 +1198,7 @@ function sink() {
     return;
   }
   G.phase = 'dead'; G.phaseT = 0; G.sinkX = b.x; G.sinkY = b.y; resetMoves();
+  if (R.dna <= 0) { VX.kick(0.45); G.hitstop = Math.max(G.hitstop || 0, 0.12); G.flashA = Math.max(G.flashA || 0, 0.35); G.flashCol = '#ff6a8a'; }   // the fall that ends you lands hard
 }
 function die(manual) { if (manual) { G.phase = 'dead'; G.phaseT = 0.45; AU.pop(); resetMoves(); } }
 function noteTry() { if (G.stuck) G.stuck.tries++; }
@@ -2341,7 +2342,7 @@ function updateCamera(dt) {
   if (G.lockCam) return;                     // photo mode can set the camera by hand
   const b = G.ball, M = G.fxMax, look = M ? Math.max(-80, Math.min(80, b.vx * 0.35)) : Math.max(-50, Math.min(50, b.vx * 0.2));
   const tx = b.x - VW / 2 + look, ty = b.y - VH * 0.55 + (M ? Math.max(-40, Math.min(60, b.vy * 0.12)) : Math.max(-24, Math.min(36, b.vy * 0.07)));
-  const k = Math.min(1, dt * (M ? 5 : 3.6));
+  const k = 1 - Math.exp(-dt * (M ? 5 : 3.6));      // same feel at 60 or 144hz
   G.cam.x += (tx - G.cam.x) * k; G.cam.y += (ty - G.cam.y) * k;
 }
 function drawWorldBackground(t) {

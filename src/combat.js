@@ -158,7 +158,7 @@ window.makeCombat = function (A) {
     if (G.assist) dmg *= 0.6;
     R.dna = elderActive() ? Math.max(Math.min(R.dna, 15), R.dna - dmg) : Math.max(0, R.dna - dmg);   // the elder wants u in one piece
     noteLoss(before - R.dna);
-    G.iframes = 1.0; shake(0.24); hitstop(0.06); flash(0.18, '#ffd0d0');
+    G.iframes = 1.0; shake(0.3); hitstop(0.08); flash(0.24, '#ffd0d0');
     const d = Math.sign(b.x - fx0) || 1;
     b.vx = d * 170; b.vy = Math.min(b.vy, -190); b.coyote = 0;
     AU.ouch(); AU.dnaLoss();
@@ -166,7 +166,7 @@ window.makeCombat = function (A) {
     burst(b.x, b.y, 8, { color: ['#ffb0b0', '#fff2cc'], speed: 90, life: 0.4 });
     VX.sparkBurst(b.x, b.y, 12, { col: '#ffb0b0', speed: 220, life: 0.32 }); VX.kick(0.3, d * 4, -1);
     S.stats.hits++;
-    if (R.dna <= 0) { R.spores++; G.roomSpores++; G.phase = 'dead'; G.phaseT = 0.45; }
+    if (R.dna <= 0) { R.spores++; G.roomSpores++; G.phase = 'dead'; G.phaseT = 0.45; shake(0.5); hitstop(0.14); flash(0.4, '#ff6a8a'); VX.kick(0.5); }
     return true;
   }
   function damage(e, dmg, kx, ky) {
@@ -194,11 +194,11 @@ window.makeCombat = function (A) {
   function kill(e) {
     e.dead = true; S.kills++; G.kills = S.kills;
     S.killed.add(e.id);
-    if (e.type === 'mite') AU.miteDie(); else AU.rivalDie(); shake(0.14); hitstop(0.07);
+    if (e.type === 'mite') AU.miteDie(); else AU.rivalDie(); shake(0.08); hitstop(0.05);
     const h = hitbox(e) || { x: e.x, y: e.y };
     fx('popB', h.x, h.y, { sc: 1, speed: 26 }); ring(h.x, h.y, 22, { speed: 140 });
     const tn = TINT[e.type] || TINT.blue;
-    VX.sparkBurst(h.x, h.y, e.type === 'mite' ? 6 : 16, { col: tn[0], speed: 240, life: 0.5, curve: 5 }); VX.kick(e.type === 'mite' ? 0.05 : 0.16);
+    VX.sparkBurst(h.x, h.y, e.type === 'mite' ? 6 : 16, { col: tn[0], speed: 240, life: 0.5, curve: 5 }); VX.kick(e.type === 'mite' ? 0.04 : 0.1);
     burst(h.x, h.y, e.type === 'mite' ? 6 : 16, { color: [tn[0], tn[1], tn[2], EYE], speed: 120, life: 0.7, g: 120 });
     for (let i = 0; i < (e.type === 'mite' ? 1 : 6); i++) S.motes.push({ x: h.x + (rnd() - 0.5) * 12, y: h.y + (rnd() - 0.5) * 8, vx: (rnd() - 0.5) * 20, vy: -12 - rnd() * 18, t: 0, life: 1.4 + rnd(), col: tn });
     corpse(e);
