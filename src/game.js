@@ -44,7 +44,20 @@ function resize() {
   if (screen.width !== W || screen.height !== H) { screen.width = W; screen.height = H; }
   if (mid.width !== VW * k) { mid.width = VW * k; mid.height = VH * k; }
 }
+const chr = document.createElement('canvas'); chr.width = VW; chr.height = VH; const chx = chr.getContext('2d');
+function chroma() {        // rgb split for the rebirth moment
+  const r = G.reborn; if (!r) return;
+  const k = 1 - (performance.now() - r.t0) / (G.fxMax ? 700 : 450); if (k <= 0) return;
+  const d = Math.max(1, Math.round(k * (G.fxMax ? 5 : 2))), lx = lo.getContext('2d');
+  for (const [col, dx] of [['#ff2a6a', -d], ['#2ad8ff', d]]) {
+    chx.globalCompositeOperation = 'copy'; chx.drawImage(lo, 0, 0);
+    chx.globalCompositeOperation = 'multiply'; chx.fillStyle = col; chx.fillRect(0, 0, VW, VH);
+    chx.globalCompositeOperation = 'destination-in'; chx.drawImage(lo, 0, 0);
+    lx.save(); lx.globalCompositeOperation = 'lighter'; lx.globalAlpha = 0.45 * k; lx.drawImage(chr, dx, 0); lx.restore();
+  }
+}
 function present() {
+  chroma();
   if (screen.width === mid.width) { sctx.imageSmoothingEnabled = false; sctx.drawImage(lo, 0, 0, screen.width, screen.height); return; }
   midx.imageSmoothingEnabled = false; midx.drawImage(lo, 0, 0, mid.width, mid.height);
   sctx.imageSmoothingEnabled = true; sctx.imageSmoothingQuality = 'high'; sctx.drawImage(mid, 0, 0, screen.width, screen.height);
@@ -1041,6 +1054,7 @@ function drawMoveBar() {      // apothecary-style slots bottom-right, one per mo
     if (G.barFlash > 0) { ctx.globalAlpha = G.barFlash; ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, 22, 22); ctx.globalAlpha = 1; }
     text('ZXCV'[i], x + 11, y + 24, 1, r > 0 ? MEM.dim : MEM.text, 'center');
   });
+  text('Z dash  X whirl  C slam  V nova', VW - 120, VH - 14, 1, 'rgba(200,190,255,0.55)', 'right', null);
 }
 function capBounce(s, top) {
   const b = G.ball; G.capChain = (G.capChain || 0) + 1; s.bloom = 1;
@@ -1599,7 +1613,11 @@ function updateDraft(dt) {
       const R = G.run; R.dna = R.dnaMax; R.dnaLag = R.dnaShown;
       G.draft = null; AU.reborn();
       respawn();
-      popup('Reborn!', G.ball.x, G.ball.y - 20, '#d8ffd0');
+      const m = D.cards[D.picked], g = GROUPS.find(g => g.ids.includes(m.id)), col = g ? g.col : '#d8ffd0';
+      G.reborn = { t0: performance.now(), name: m.name, col };
+      VX.ring(G.ball.x, G.ball.y, 70, { col, speed: 260, flat: 0.6 }); VX.ring(G.ball.x, G.ball.y, 40, { col: '#ffffff', speed: 180, flat: 0.6 });
+      VX.sparkBurst(G.ball.x, G.ball.y, G.fxMax ? 30 : 16, { col, core: '#ffffff', speed: 240, life: 0.5 });
+      G.flashA = Math.max(G.flashA || 0, G.fxMax ? 0.35 : 0.18); G.flashCol = col; VX.kick(G.fxMax ? 0.25 : 0.1);
     }
   }
 }
@@ -2585,6 +2603,12 @@ function renderPlay(t, dt) {
     if (G.phaseT > 1.2) { ctx.globalAlpha = k * (0.5 + 0.5 * Math.sin(t * 4)); text(G.touch ? 'Tap to continue' : 'Space or click to continue', VW / 2, 214, 1, MEM.dim, 'center'); }
     ctx.globalAlpha = k; drawRecap(t);
     ctx.globalAlpha = 1;
+  }
+  if (G.reborn) {
+    const k = (performance.now() - G.reborn.t0) / 1000; if (k > 2.2) G.reborn = null;
+    else { const a = Math.min(1, k * 6, (2.2 - k) * 2), pop = 1 + Math.max(0, 0.25 - k) * 2, sc = Math.round(3 * pop);
+      ctx.globalAlpha = a; if (k < 0.3) { ctx.globalAlpha = a * 0.5; text('MUTATED', VW / 2 - 2, 84, sc, '#ff2a6a', 'center'); text('MUTATED', VW / 2 + 2, 84, sc, '#2ad8ff', 'center'); ctx.globalAlpha = a; }
+      text('MUTATED', VW / 2, 84, sc, G.reborn.col, 'center'); text(G.reborn.name, VW / 2, 84 + sc * 11 + 4, 1, '#ffffff', 'center'); ctx.globalAlpha = 1; }
   }
   if (G.sproutMsg > 1.7 && !G.cine) { ctx.globalAlpha = Math.min(1, (G.sproutMsg - 1.7) * 4); text('BOUNCE BACK', VW / 2, 84, 3, '#d8ffd0', 'center'); ctx.globalAlpha = 1; }
   if (G.sproutMsg > 0 && !G.cine) { ctx.globalAlpha = Math.min(1, G.sproutMsg); const m = 'Where you fall, a glowcap grows. Bounce on it.', mw = textWidth(m) + 16; pill(VW / 2 - mw / 2, 56, mw); text(m, VW / 2, 59, 1, '#9ff4ff', 'center'); ctx.globalAlpha = 1; }
