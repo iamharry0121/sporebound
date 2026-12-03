@@ -155,6 +155,7 @@ window.makeCombat = function (A) {
     if (G.phase !== 'play' || G.iframes > 0 || G.od > 0) return false;
     const R = G.run, b = G.ball, before = R.dna;
     R.dnaLag = Math.max(R.dnaLag, R.dnaShown);
+    if (G.assist) dmg *= 0.6;
     R.dna = elderActive() ? Math.max(Math.min(R.dna, 15), R.dna - dmg) : Math.max(0, R.dna - dmg);   // the elder wants u in one piece
     noteLoss(before - R.dna);
     G.iframes = 1.0; shake(0.24); hitstop(0.06); flash(0.18, '#ffd0d0');

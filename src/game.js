@@ -574,7 +574,7 @@ const RARITY = [
   { name: 'Epic', color: '#c9a2ff', mid: '#6a4c9c', deep: '#211736', w: 7 },
   { name: 'Anomaly', color: '#ff8fd8', mid: '#8c3f78', deep: '#2a1028', w: 2.5 },
 ];
-const G = { ts: 1, fxMax: (() => { try { return localStorage.getItem("sporebound_fx") === "max"; } catch (e) { return false; } })(),
+const G = { ts: 1, assist: (() => { try { return localStorage.getItem("sporebound_assist") === "on"; } catch (e) { return false; } })(), fxMax: (() => { try { return localStorage.getItem("sporebound_fx") === "max"; } catch (e) { return false; } })(),
   state: 'load', mode: 'story', w: null, ball: null, phase: 'play', phaseT: 0, roomT: 0, particles: [], popups: [], fx: [], orbs: [],
   aim: null, kbAim: { a: 40, p: 0.6, on: false }, level: 0, run: null, draft: null, lastSafe: null, safeHist: [], stuck: null, safeT: 0,
   time: 0, flies: 0, fade: 1, endT: 0, best: null, secondWindUsed: false, kbDraft: false, sinkX: 0, sinkY: 0,
@@ -650,7 +650,7 @@ const TUT = { flings: (() => { try { return +localStorage.getItem('sporebound_tu
 function tutCount() { if (TUT.flings >= 2) return; TUT.flings++; AU.nice && AU.nice(); try { localStorage.setItem('sporebound_tut', String(TUT.flings)); } catch (e) { } }
 function clearSave() { G.save = null; try { localStorage.removeItem('sporebound_story_save'); } catch (e) { } }
 function resetAirCharges() { if (G.ball && G.run) { G.ball.jumps = G.run.airJumps; G.ball.slings = G.run.airSlings; G.ball.skips = G.run.mods.skips; G.ball.coyote = Math.max(G.ball.coyote, G.ball.grounded || G.ball.vy === 0 ? PHYS.COYOTE : 0); } }
-const MENU = () => [...(G.save ? [{ id: 'continue', label: `Continue  -  level ${G.save.level + 1} of ${LEVELS}` }] : []), { id: 'story', label: 'Story  -  7 artifacts and a garden' }, { id: 'tutorial', label: 'Tutorial  -  about a minute' }, { id: 'endless', label: 'Endless  -  coming soon', disabled: true }];
+const MENU = () => [...(G.save ? [{ id: 'continue', label: `Continue  -  level ${G.save.level + 1} of ${LEVELS}` }] : []), { id: 'story', label: 'Story  -  7 artifacts and a garden' }, { id: 'tutorial', label: 'Tutorial  -  about a minute' }];
 function menuSelect(i) {
   const it = MENU()[i]; if (!it || it.disabled) { AU.tick(); return; }
   AU.ui();
@@ -681,6 +681,7 @@ screen.addEventListener('pointerdown', e => {
     if (Math.abs(p.y - MENU_ROW.y - 4) < 9 && Math.abs(p.x - VW / 2) < 70) { toMenu(); return; }
     if (Math.abs(p.y - FULL_ROW.y - 4) < 9 && Math.abs(p.x - VW / 2) < 70) { toggleFull(); return; }
     if (Math.abs(p.y - FX_ROW.y - 4) < 9 && Math.abs(p.x - VW / 2) < 70) { toggleFx(); return; }
+    if (Math.abs(p.y - AS_ROW.y - 4) < 9 && Math.abs(p.x - VW / 2) < 80) { toggleAssist(); return; }
     G.paused = false; return;
   }
   if (G.phase === 'cleared') { if (G.phaseT > 1.2) nextLevel(); return; }
@@ -764,6 +765,7 @@ window.addEventListener('keydown', e => {
     else if (e.code === 'KeyQ') toMenu();
     else if (e.code === 'KeyF') toggleFull();
     else if (e.code === 'KeyX') toggleFx();
+    else if (e.code === 'KeyG') toggleAssist();
     else if (go) G.paused = false;
     return;
   }
@@ -788,7 +790,8 @@ window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; i
 const SENS = [0.6, 0.8, 1, 1.25, 1.6];
 let sensI = (() => { try { const v = +localStorage.getItem('sporebound_sens'); return v >= 0 && v < SENS.length && localStorage.getItem('sporebound_sens') !== null ? v : 2; } catch (e) { return 2; } })();
 function setSens(d) { sensI = Math.max(0, Math.min(SENS.length - 1, sensI + d)); try { localStorage.setItem('sporebound_sens', String(sensI)); } catch (e) { } AU.tick(); }
-const SENS_ROW = { y: 206, l: VW / 2 - 50, r: VW / 2 + 50 }, MENU_ROW = { y: 232 }, FULL_ROW = { y: 250 }, FX_ROW = { y: 268 };
+const SENS_ROW = { y: 206, l: VW / 2 - 50, r: VW / 2 + 50 }, MENU_ROW = { y: 232 }, FULL_ROW = { y: 250 }, FX_ROW = { y: 268 }, AS_ROW = { y: 286 };
+const asst = c => G.assist ? Math.ceil(c * 0.6) : c;     // assist: everything costs less dna
 function toMenu() { G.paused = false; G.aim = null; G.kbAim.on = false; G.oracle = null; G.state = 'title'; G.menu = 0; AU.ui(); }
 const SWEET = [0.8, 0.93];      // release in here for a perfect fling
 function aimVector() {
@@ -1024,7 +1027,7 @@ function drawMoves(t) {
   if (G.slamming) for (let k = 1; k < 5; k++) { ctx.fillStyle = k % 2 ? cs[2] : '#ffffff'; ctx.fillRect(Math.round(b.x) - 1, Math.round(b.y - 8 - k * 5), st === 'hardy' ? 3 : 2, 3); }
 }
 function drawMoveBar() {      // apothecary-style slots bottom-right, one per move, tinted by your mutations
-  if (G.touch || G.phase !== 'play') return;
+  if (G.touch || G.phase !== 'play' || (G.w && G.w.garden)) return;
   const st = moveStyle(), S = STYLES[st], t = G.time || 0;
   if (st !== G.barStyle) { G.barStyle = st; G.barFlash = 1; }
   G.barFlash = Math.max(0, (G.barFlash || 0) - 1 / 60);
@@ -1171,7 +1174,7 @@ function sink() {
   VX.sparkBurst(b.x, sy, 14, { angle: -Math.PI / 2, spread: 1.3, speed: 220, col: '#9fd8ff', g: 520, life: 0.55 }); VX.ring(b.x, sy, 28, { col: '#cfefff', speed: 120 }); VX.kick(0.22, 0, 3);
   let cost = Math.round(25 * R.splashCost);
   if (R.secondWind && !G.secondWindUsed) { G.secondWindUsed = true; cost = 0; popup('Second wind!', b.x, sy - 26, '#ffb0c8'); }
-  if (cost > 0) { const was = R.dna; R.dnaLag = Math.max(R.dnaLag, R.dnaShown); R.dna = Math.max(0, R.dna - cost); CB.noteLoss(was - R.dna); AU.dnaLoss(); popup(`-${cost} DNA`, G.cam.x + DNA.x + 34, G.cam.y + dnaFillTop(), '#ffb0b0'); }
+  if (cost > 0) { cost = asst(cost); const was = R.dna; R.dnaLag = Math.max(R.dnaLag, R.dnaShown); R.dna = Math.max(0, R.dna - cost); CB.noteLoss(was - R.dna); AU.dnaLoss(); popup(`-${cost} DNA`, G.cam.x + DNA.x + 34, G.cam.y + dnaFillTop(), '#ffb0b0'); }
   R.spores++; G.roomSpores++; G.sporePop = 1; plantSprout(b.x, sy - 4);
   sendSpore(b.x - G.cam.x, sy - G.cam.y);
   if (R.undertow && R.dna > 0) {                           // the water throws you back out
@@ -1211,7 +1214,7 @@ function respawn() {
 function lostInDark() {
   const R = G.run; let cost = Math.round(15 * R.splashCost);
   if (R.secondWind && !G.secondWindUsed) { G.secondWindUsed = true; cost = 0; }
-  const was = R.dna; R.dnaLag = Math.max(R.dnaLag, R.dnaShown); R.dna = Math.max(0, R.dna - cost); CB.noteLoss(was - R.dna); if (cost) AU.dnaLoss();
+  const was = R.dna; R.dnaLag = Math.max(R.dnaLag, R.dnaShown); R.dna = Math.max(0, R.dna - asst(cost)); CB.noteLoss(was - R.dna); if (cost) AU.dnaLoss();
   popup(cost ? `The dark took ${cost} DNA` : 'Second wind!', G.ball.x, G.ball.y - 20, cost ? '#b0b8ff' : '#ffb0c8');
   R.spores++; G.roomSpores++; G.sporePop = 1;
   G.phase = 'dead'; G.phaseT = 0.45; resetMoves();
@@ -1513,7 +1516,7 @@ const HEART = ['.##.##.', '#######', '.#####.', '..###..', '...#...'];
 function drawGardenCaps(t) { const g = G.garden; if (g && g.caps) drawSprouts(t, g.caps.filter(c => c.t > 0)); }
 function drawFallCount() {
   const g = G.garden; if (!g || !g.caps || g.capsT < 3.6) return;
-  const n = G.run.spores, m = g.caps.length, a = Math.min(1, (g.capsT - 3.6) * 1.5), s = n ? `${n} fall${n === 1 ? '' : 's'}  -  ${m} thing${m === 1 ? '' : 's'} grown` : 'not one fall. nothing needed to grow';
+  const n = G.run.spores, m = Math.max(g.caps.length, (G.run.falls || []).length), a = Math.min(1, (g.capsT - 3.6) * 1.5), s = n ? `you fell ${n} time${n === 1 ? '' : 's'}  -  you grew ${m} glowcap${m === 1 ? '' : 's'}` : 'not one fall. nothing needed to grow';
   ctx.globalAlpha = a; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) text(s, VW / 2 + dx, 30 + dy, 2, '#0d1a1a', 'center'); text(s, VW / 2, 30, 2, '#c8fff4', 'center'); ctx.globalAlpha = 1;
 }
 function drawGardenFront(t) {
@@ -2051,7 +2054,7 @@ function drawAim(t) {
     }
   }
   let x = b.x, y = b.y, vx = v.vx, vy = v.vy;
-  const arc = ARC_BY_LEVEL[G.level] ?? 1, full = arc >= 7;
+  const arc = G.assist ? 7 : ARC_BY_LEVEL[G.level] ?? 1, full = arc >= 7;
   const dt = 1 / 60, g = PHYS.G * (R ? R.mods.grav : 1), steps = Math.min(260, Math.round(34 * (R ? R.preview : 1) * arc));
   for (let i = 0; i < steps && !(R && R.trueSight); i++) {
     vy += g * dt; x += vx * dt; y += vy * dt;
@@ -2588,7 +2591,7 @@ function renderPlay(t, dt) {
   renderDraft(t);
   if (G.paused) {
     ctx.fillStyle = 'rgba(6,16,18,0.7)'; ctx.fillRect(0, 0, VW, VH);
-    membrane(VW / 2 - 90, 140, 180, 164, 14, { dots: 8 });
+    membrane(VW / 2 - 96, 140, 192, 184, 14, { dots: 8 });
     text('Paused', VW / 2, 150, 2, '#9ff4dc', 'center');
     text(G.touch ? 'Tap to resume' : 'Esc to resume', VW / 2, 176, 1, MEM.dim, 'center');
     const ry = SENS_ROW.y;
@@ -2599,9 +2602,14 @@ function renderPlay(t, dt) {
     row(G.touch ? 'Main menu' : 'Q  main menu', MENU_ROW.y, '#ffe2a8');
     row((G.touch ? '' : 'F  ') + (document.fullscreenElement ? 'exit fullscreen' : 'fullscreen'), FULL_ROW.y, MEM.text);
     row((G.touch ? '' : 'X  ') + (G.fxMax ? 'effects: max' : 'effects: calm (reduced motion)'), FX_ROW.y, G.fxMax ? '#ffb0c8' : MEM.text);
-    text(AU.muted ? 'M  sound off' : 'M  sound on', VW / 2, 286, 1, MEM.dim, 'center');
+    row((G.touch ? '' : 'G  ') + (G.assist ? 'assist: on' : 'assist: off'), AS_ROW.y, G.assist ? '#b6ffb0' : MEM.text);
+    text(AU.muted ? 'M  sound off' : 'M  sound on', VW / 2, 306, 1, MEM.dim, 'center');
     if (!G.touch) drawControls();
   }
+}
+function toggleAssist() {
+  G.assist = !G.assist; AU.ui();
+  try { localStorage.setItem('sporebound_assist', G.assist ? 'on' : 'off'); } catch (e) { }
 }
 function toggleFx() {
   G.fxMax = !G.fxMax; AU.ui(); AU.fadeTo(AU.MUSIC_VOL, 0.4);
@@ -2611,7 +2619,7 @@ function toggleFull() {
   try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => { }); } catch (e) { }
 }
 function drawControls() {
-  const rows = [['A / D', 'roll'], ['Space', 'hop'], ['Drag', 'fling'], ['Click', 'toxin'], ['R', 'restart']];
+  const rows = [['A / D', 'roll'], ['Space', 'hop'], ['Drag', 'fling'], ['Click', 'toxin'], ['Z X C V', 'moves'], ['G', 'assist'], ['R', 'restart']];
   const x = 20, y = 140, h = 22 + rows.length * 13;
   membrane(x, y, 118, h, 12, { dots: 4 });
   rows.forEach(([k, v], i) => { text(k, x + 12, y + 10 + i * 13, 1, '#ffe2a8', 'left'); text(v, x + 66, y + 10 + i * 13, 1, MEM.text, 'left'); });
@@ -2673,7 +2681,7 @@ function renderTitle(t) {
     text(it.label, VW / 2, y + 5, 1, it.disabled ? '#5f7f78' : sel ? '#f2fff8' : MEM.dim, 'center');
   });
   if (G.best) text(`Best story run: ${fmtTime(G.best.time)}  -  ${G.best.spores} spore${G.best.spores === 1 ? '' : 's'}`, VW / 2, 148 + items.length * 26 + 6, 1, '#ffe9a8', 'center');
-  text(G.touch ? 'Buttons roll and hop  -  drag anywhere to fling  -  tap to blast toxin' : 'A/D roll  -  Space hop  -  drag to fling  -  click or E: toxin  -  Q listen  -  M mute', VW / 2, 361, 1, MEM.text, 'center');
+  text(G.touch ? 'Buttons roll and hop  -  drag anywhere to fling  -  tap to blast toxin' : 'A/D roll  -  Space hop  -  drag to fling  -  click or E: toxin  -  ZXCV moves  -  M mute', VW / 2, 361, 1, MEM.text, 'center');
   text(CREDIT_LINE, VW / 2, 386, 1, MEM.dim, 'center');
   if (G.introFade > 0) { ctx.fillStyle = `rgba(5,7,10,${G.introFade})`; ctx.fillRect(0, 0, VW, VH); }
 }
