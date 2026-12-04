@@ -98,7 +98,8 @@ window.makeCombat = function (A) {
     enemies: [], shots: [], toxins: [], clouds: [], splats: [], waves: [], motes: [], pops: [], killed: new Set(), seen: new Set(), cd: 0, kills: 0 };
   function reset() {
     S.elder = null; S.corpses = []; S.enemies = []; S.shots = []; S.toxins = []; S.clouds = []; S.splats = []; S.waves = []; S.motes = []; S.pops = [];
-    const w0 = W(); S.stalk = { state: 'idle', at: G.level >= 3 && w0 && !w0.garden ? 18 + rnd() * 50 : null, t: 0, lost: 0, pulse: 0 };
+    const w0 = W(), R0 = G.run, forced = !!R0 && !R0.hunted && G.level >= R0.huntLevel && G.level <= 6 && !!w0 && !w0.garden;
+    S.stalk = { state: 'idle', forced, at: forced ? 8 + rnd() * 8 : G.level >= 3 && w0 && !w0.garden ? 18 + rnd() * 50 : null, t: 0, lost: 0, pulse: 0 };
     S.killed = new Set(); S.seen = new Set(); S.cd = 0; rings.length = 0;
     G.iframes = 0; G.shake = 0; G.dark = 0; G.darkT = 0; G.flashA = 0; G.hitstop = 0;
   }
@@ -625,10 +626,10 @@ window.makeCombat = function (A) {
     }
     if (st.state === 'stalk') {
       st.pulse -= dt; if (st.pulse <= 0) { st.pulse = 4 + rnd() * 2; AU.rumble(); shake(0.15); }   // it's under you somewhere
-      if (st.lost >= STALK_LOSS && G.phase === 'play' && spawnElder()) {
-        st.state = 'hunt'; st.t = 0; S.elder.hunt = true; G.darkT = 1;
+      if ((st.lost >= STALK_LOSS || (st.forced && st.t > 6)) && G.phase === 'play' && spawnElder()) {
+        st.state = 'hunt'; st.t = 0; S.elder.hunt = true; G.darkT = 1; if (G.run) G.run.hunted = true;
         popup('RUN', G.ball.x, G.ball.y - 34, '#ff9aa8'); AU.hunt();
-      } else if (st.t > STALK_T) endStalk('It lost your trail.');
+      } else if (st.t > STALK_T && !st.forced) endStalk('It lost your trail.');
       return;
     }
     if (st.state === 'hunt') {

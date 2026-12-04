@@ -605,7 +605,8 @@ function stripMutations() {
   popup('You came back with nothing. Grow again.', G.lastSafe.x, G.lastSafe.y - 30, '#c2bba8');
 }
 function newRun() {
-  return { dna: 100, dnaMax: 100, dnaShown: 100, dnaLag: 100, splashCost: 1, mods: Object.assign({}, window.SB.DEFAULT_MODS),
+  return { huntLevel: 4 + Math.floor(Math.random() * 3), hunted: false,      // one guaranteed elder hunt somewhere in levels 5-7
+    dna: 100, dnaMax: 100, dnaShown: 100, dnaLag: 100, splashCost: 1, mods: Object.assign({}, window.SB.DEFAULT_MODS),
     preview: 1, flyHeal: 10, secondWind: false, lure: false, airJumps: 0, airSlings: 1, trueSight: false, undertow: false,
     toxDmg: 1, toxCd: 0.32, thorns: false, devour: false,
     owned: {}, order: [], drafts: 0, pity: 0, spores: 0, falls: [] };
@@ -649,13 +650,14 @@ function continueGame() {
   G.run = newRun();
   for (const id of S.order) for (let i = 0; i < (S.owned[id] || 0); i++) { MUT[id].apply(G.run); G.run.owned[id] = (G.run.owned[id] || 0) + 1; if (!G.run.order.includes(id)) G.run.order.push(id); }
   Object.assign(G.run, { dna: S.dna, dnaShown: S.dna, dnaLag: S.dna, spores: S.spores, drafts: S.drafts, pity: S.pity || 0 });
+  if (S.huntLevel != null) { G.run.huntLevel = S.huntLevel; G.run.hunted = !!S.hunted; }
   G.kills = CB.S.kills = S.kills || 0;
   G.time = S.time; G.flies = S.flies; G.artifacts = S.artifacts.slice(); G.draft = null;
   startLevel(S.level);
 }
 function saveProgress() {
   const R = G.run;
-  G.save = { level: G.level, owned: R.owned, order: R.order, dna: R.dna, spores: R.spores, drafts: R.drafts, pity: R.pity, time: G.time, flies: G.flies, kills: G.kills || 0, artifacts: G.artifacts };
+  G.save = { level: G.level, owned: R.owned, order: R.order, dna: R.dna, spores: R.spores, drafts: R.drafts, pity: R.pity, time: G.time, flies: G.flies, kills: G.kills || 0, artifacts: G.artifacts, huntLevel: R.huntLevel, hunted: R.hunted };
   try { localStorage.setItem('sporebound_story_save', JSON.stringify(G.save)); } catch (e) { }
 }
 /* first-time fling lesson: shows on level 1 until two real flings land */
