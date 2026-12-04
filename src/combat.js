@@ -516,7 +516,10 @@ window.makeCombat = function (A) {
         VX.sparkBurst(mawX, mawY, 46, { col: GLOW2, speed: 340, life: 0.9, curve: 3 }); VX.kick(0.6);
         for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; burst(mawX + Math.cos(a) * 16, mawY + Math.sin(a) * 10, 1, { color: [GLOW2, EYE], speed: 160, life: 0.6, g: 0, angle: a, spread: 0.2 }); }
       }
-      if (e.t > EL_T.roar) elderGo(e, PATTERN[e.step % PATTERN.length]);
+      if (e.t > EL_T.roar) {
+        if (G.level === 0 && !e.hunt && !G.run.elderDone) { e.cycle = 1; elderGo(e, 'engulf'); }   // first meeting is a scene, no attacks
+        else elderGo(e, PATTERN[e.step % PATTERN.length]);
+      }
       return;
     }
     if (e.state === 'sated') {                                 // it got what it wanted, back into the ground
