@@ -535,7 +535,8 @@ window.makeCombat = function (A) {
       const ahead = e.x + Math.sign(dx) * 26, gy2 = groundBelow(ahead, e.gy - 20);
       if (ad > 46 && gy2 != null && Math.abs(gy2 - e.gy) < 20 && !solidAt(ahead, e.gy - 30)) { e.x += Math.sign(dx) * (e.hunt ? 62 : 18) * dt; e.gy = gy2; }   // on the hunt it really chases
     }
-    const next = () => { e.step++; if (e.step % PATTERN.length === 0) e.cycle++; elderGo(e, PATTERN[e.step % PATTERN.length]); };
+    const first = G.level === 0 && !e.hunt && !G.run.elderDone;   // the first meeting never falls back into its attacks
+    const next = () => { if (first) { e.cycle = 1; elderGo(e, 'engulf'); return; } e.step++; if (e.step % PATTERN.length === 0) e.cycle++; elderGo(e, PATTERN[e.step % PATTERN.length]); };
     if (e.state === 'volley' || e.state === 'fan') {
       if (e.t > 0.32 && !e.did) {
         e.did = 1; AU.volley(); shake(0.18); fx('boltB', mawX, mawY + 2, { sc: 1, speed: 26 }); VX.sparkBurst(mawX, mawY, 14, { col: GLOW2, speed: 200, life: 0.35 }); VX.kick(0.12);

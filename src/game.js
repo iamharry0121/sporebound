@@ -699,7 +699,7 @@ screen.addEventListener('pointerdown', e => {
     if (Math.abs(p.y - AS_ROW.y - 4) < 9 && Math.abs(p.x - VW / 2) < 80) { toggleAssist(); return; }
     G.paused = false; return;
   }
-  if (G.phase === 'cleared') { if (G.phaseT > 1.2) nextLevel(); return; }
+  if (G.phase === 'cleared') { if (G.phaseT > 1.2) leaveCleared(); return; }
   if (p.x > VW - 40 && p.y < 22) { AU.setMute(!AU.muted); return; }
   if (G.phase === 'draft') { G.kbDraft = false; pickCard(draftHit(p)); return; }
   if (G.touch) for (const k in TBTN) {
@@ -772,7 +772,7 @@ window.addEventListener('keydown', e => {
     if (go) pickCard(D.hover >= 0 ? D.hover : D.sel);
     return;
   }
-  if (G.phase === 'cleared') { if (go && G.phaseT > 1.2) nextLevel(); return; }
+  if (G.phase === 'cleared') { if (go && G.phaseT > 1.2) leaveCleared(); return; }
   if ((e.code === 'Escape' && !G.kbAim.on) || e.code === 'KeyP') { G.paused = !G.paused; AU.tick(); return; }
   if (G.paused) {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') setSens(-1);
@@ -964,7 +964,7 @@ function nova(n, sp, life, dmg, spin = 0) {
 }
 function cloud(x, y, dmg) { CB.S.clouds.push({ x, y, t: 0, life: 1.4, dmg: G.run.toxDmg * dmg, hit: new Set() }); }
 function resetMoves() {
-  G.slamming = false; G.dashT = 0; G.whirlT = 0; G.trailCloud = 0; G.spiral = 0;
+  G.slamming = false; G.slamT = 0; G.dashT = 0; G.whirlT = 0; G.trailCloud = 0; G.spiral = 0;
   for (const k in MOVES) MOVES[k].cd = 0;
 }
 function useMove(k) {
@@ -998,7 +998,7 @@ function useMove(k) {
   }
 }
 function slamHit() {
-  const b = G.ball, st = G.moveStyle || 'base', col = G.moveCol || '#ffe9a8'; G.slamming = false;
+  const b = G.ball, st = G.moveStyle || 'base', col = G.moveCol || '#ffe9a8'; G.slamming = false; G.slamT = 0;
   const r = st === 'hardy' ? 80 : 60, n = CB.areaHit(b.x, b.y, r, st === 'hardy' ? 3 : 2);
   VX.ring(b.x, b.y + 4, r, { col, speed: 300 }); if (st === 'hardy') VX.ring(b.x, b.y + 4, r * 0.6, { col: '#fff2cc', speed: 200 });
   burst(b.x, b.y + 5, 18, { color: ['#cbb894', col, '#ffffff'], speed: 160, life: 0.5, g: 200 });
@@ -1023,7 +1023,10 @@ function updateMoves(dt) {
     G.whirlT -= dt; G.whirlTick = (G.whirlTick || 0) - dt;
     if (G.whirlTick <= 0) { G.whirlTick = G.whirlTickMax || 0.2; CB.areaHit(b.x, b.y, G.whirlR || 22, st === 'hardy' ? 2 : 1); if (st === 'venom') nova(2, 160, 0.4, 0.6, G.time * 5); }
   }
-  if (G.slamming && b.grounded) slamHit();
+  if (G.slamming) {                    // bouncing off a cap or pad counts as the hit, and it never hangs around
+    G.slamT = (G.slamT || 0) + dt;
+    if (b.grounded || b.vy < -60) slamHit(); else if (G.slamT > 2) { G.slamming = false; G.slamT = 0; }
+  }
 }
 function drawMoves(t) {
   const b = G.ball; if (!b) return;
@@ -1247,6 +1250,8 @@ function artifactFound() {
   VX.sparkBurst(g.x, g.y, 42, { col, speed: 280, life: 0.8, curve: 6 }); VX.ring(g.x, g.y, 100, { flat: 1, speed: 240, col }); VX.ring(g.x, g.y, 60, { flat: 1, speed: 140, col: '#ffffff' }); VX.kick(0.35); G.hitstop = 0.14;
   G.ball.vx = G.ball.vy = 0; G.oracle = null;
 }
+// in the garden this skips to the ending wipe, it must never restart the garden
+function leaveCleared() { if (G.w && G.w.garden) G.phaseT = Math.max(G.phaseT, 3.9); else nextLevel(); }
 function nextLevel() {
   if (G.tutorial) { newGame(false); return; }
   if (G.level + 1 < LEVELS) startLevel(G.level + 1); else startGarden();
