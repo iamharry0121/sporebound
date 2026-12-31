@@ -176,7 +176,7 @@ window.makeCombat = function (A) {
     if (e.type === 'drift' && e.dash > 0) return;
     e.hp -= dmg; e.flash = 0.15; e.sq = 1;
     const h = hitbox(e) || e;
-    fx('impB', h.x, h.y, { sc: 0.6, speed: 30 }); hitstop(0.035);
+    fx('popB', h.x, h.y, { speed: 30 }); hitstop(0.035);
     VX.sparkBurst(h.x, h.y, 7, { col: GLOW2, speed: 170, life: 0.26, angle: Math.atan2(ky || -1, kx || 0.01), spread: 2 }); VX.kick(0.06);
     if (e.type === 'shroom') { e.vx += kx; e.vy = Math.min(e.vy, ky); e.alert = 4; e.lx = G.ball.x; e.ly = G.ball.y; e.charge = 0; }
     else if (e.type === 'drift') { e.vx += kx * 0.6; e.vy += ky * 0.3; e.state = 'awake'; e.charge = 0; }
@@ -197,7 +197,7 @@ window.makeCombat = function (A) {
     S.killed.add(e.id);
     if (e.type === 'mite') AU.miteDie(); else AU.rivalDie(); shake(0.08); hitstop(0.05);
     const h = hitbox(e) || { x: e.x, y: e.y };
-    fx('popB', h.x, h.y, { sc: 1, speed: 26 }); ring(h.x, h.y, 22, { speed: 140 });
+    fx('popB', h.x, h.y, { speed: 26 }); ring(h.x, h.y, 22, { speed: 140 });
     const tn = TINT[e.type] || TINT.blue;
     VX.sparkBurst(h.x, h.y, e.type === 'mite' ? 6 : 16, { col: tn[0], speed: 240, life: 0.5, curve: 5 }); VX.kick(e.type === 'mite' ? 0.04 : 0.1);
     burst(h.x, h.y, e.type === 'mite' ? 6 : 16, { color: [tn[0], tn[1], tn[2], EYE], speed: 120, life: 0.7, g: 120 });
@@ -325,12 +325,12 @@ window.makeCombat = function (A) {
       e.charge -= dt; e.vx *= 0.7;
       if (e.charge <= 0) {
         const mx = e.x + e.face * 9, my = e.y - 8, sol = aimAt(mx, my, P, 230);
-        if (sol) { spore(mx, my, sol.vx, sol.vy, { dmg: 8 }); AU.puff(); e.sq = 1; S.stats.spits++; fx('puffW', mx + e.face * 4, my, { sc: 0.55, speed: 40, rot: e.face < 0 ? Math.PI : 0 }); e.spat = 0.35; }
+        if (sol) { spore(mx, my, sol.vx, sol.vy, { dmg: 8 }); AU.puff(); e.sq = 1; S.stats.spits++; fx('puffW', mx + e.face * 4, my, { speed: 40, rot: e.face < 0 ? Math.PI : 0 }); e.spat = 0.35; }
         e.spitCd = Math.max(1.6, 3.2 - G.prog * 1.2) + rnd();
       }
     } else if (e.crouch > 0) {
       e.crouch -= dt; e.vx *= 0.8;
-      if (e.crouch <= 0 && e.plan && e.ground) { e.vx = e.plan.vx; e.vy = e.plan.vy; e.lunging = !!e.plan.lunge; e.plan = null; e.sq = 1; S.stats.leaps++; AU.leap(); fx('dust', e.x, e.y + e.r, { sc: 0.45 }); }
+      if (e.crouch <= 0 && e.plan && e.ground) { e.vx = e.plan.vx; e.vy = e.plan.vy; e.lunging = !!e.plan.lunge; e.plan = null; e.sq = 1; S.stats.leaps++; AU.leap(); fx('dust', e.x, e.y + e.r); }
     } else if (e.recoil > 0) {
       if (e.ground) e.vx = -e.dir * 60 * spd;
     } else if (e.state === 'wander') {
@@ -366,7 +366,7 @@ window.makeCombat = function (A) {
     if (e.ground && e.vy >= 0) e.lunging = false;
     if (e.lunging && rnd() < dt * 30) burst(e.x - Math.sign(e.vx) * 4, e.y - 6, 1, { color: [GLOW, GLOW2], speed: 20, life: 0.35, g: -40 });   // leaves spores behind when it lunges
     if (rnd() < dt * 0.8) S.motes.push({ x: e.x + (rnd() - 0.5) * 16, y: e.y - 14, vx: (rnd() - 0.5) * 6, vy: -8 - rnd() * 8, t: 0, life: 1.2 + rnd() });
-    if (waterAt(e.x, e.y + 1)) { AU.splat(); fx('bubble', e.x, e.y - 12, { rot: -Math.PI / 4, sc: 0.5 }); e.dead = true; S.stats.drowned++; S.killed.add(e.id); }
+    if (waterAt(e.x, e.y + 1)) { AU.splat(); fx('bubble', e.x, e.y - 12); e.dead = true; S.stats.drowned++; S.killed.add(e.id); }
   }
 
   /* driftcap brain (floats, rains spores, darts away) */
@@ -421,7 +421,7 @@ window.makeCombat = function (A) {
             if (G.prog > 0.3) for (const k of [-1, 1]) spore(e.x, e.y + 6, sol.vx * (1 + k * 0.14), sol.vy * (1 - k * 0.08), { dmg: 7 });
           }
         }
-        fx('puffW', e.x, e.y + 8, { sc: 0.5, speed: 40, rot: Math.PI / 2 });
+        fx('puffW', e.x, e.y + 8, { speed: 40, rot: Math.PI / 2 });
         e.cd = Math.max(1.2, 2.6 - G.prog * 1.0) + rnd() * 0.6;
       }
     } else if (e.cd <= 0 && sees && d < 240) { e.charge = 0.5; AU.charge(); }
@@ -446,7 +446,7 @@ window.makeCombat = function (A) {
       }
       if (near && Math.abs(dx) < 34 && e.cd <= 0) {
         e.state = 'emerge'; e.st = 0; e.face = Math.sign(dx) || 1; S.stats.ambushes++;
-        AU.burrow(); shake(0.16); fx('dirtUp', e.x, e.gy - 12, { sc: 0.9, speed: 22 }); VX.sparkBurst(e.x, e.gy - 2, 10, { angle: -Math.PI / 2, spread: 1.6, speed: 200, g: 600, col: '#b8703f', life: 0.45 }); VX.kick(0.14, 0, 2);
+        AU.burrow(); shake(0.16); fx('dirtUp', e.x, e.gy - 12, { speed: 22 }); VX.sparkBurst(e.x, e.gy - 2, 10, { angle: -Math.PI / 2, spread: 1.6, speed: 200, g: 600, col: '#b8703f', life: 0.45 }); VX.kick(0.14, 0, 2);
         burst(e.x, e.gy - 2, 12, { color: ['#75352f', '#914b2f', '#46262b'], speed: 130, life: 0.6, g: 420, spread: 1.6 });
       }
       return;
@@ -463,7 +463,7 @@ window.makeCombat = function (A) {
       if (f >= 3 && f < 6 && !e.hitDone) {                  // the snap, head whips down in front of it
         const [rx, ry] = f < 4 ? [21, 10] : f < 5 ? [25, 8] : [23, 9], hx = e.x + e.face * rx, hy = e.gy - ry;
         if (Math.hypot(P.x - hx, P.y - hy) < 12) { e.hitDone = true; hurtPlayer(12, e.x, e.gy - 14); }
-        if (f >= 3 && !e.snapped) { e.snapped = true; AU.snap(); fx('hitDir', e.x + e.face * 26, e.gy - 9, { sc: 0.6, rot: e.face < 0 ? Math.PI : 0, speed: 30 }); S.stats.strikes++; }
+        if (f >= 3 && !e.snapped) { e.snapped = true; AU.snap(); fx('hitDir', e.x + e.face * 26, e.gy - 9, { rot: e.face < 0 ? Math.PI : 0, speed: 30 }); S.stats.strikes++; }
       }
       if (e.st > WORM_T.strike) { e.snapped = false; e.strikes++; e.state = e.strikes >= 2 ? 'burrow' : 'up'; e.st = 0; e.away = 0; if (e.state === 'burrow') AU.burrow(); }
     }
@@ -500,7 +500,7 @@ window.makeCombat = function (A) {
     if (e.state === 'rise') {
       if (e.under) { e.x += (b.x - e.x) * Math.min(1, dt * 5); const g2 = groundBelow(e.x, b.y - 30); if (g2 != null) e.gy = g2; }   // it follows u under the soil
       if (rnd() < dt * 24) burst(e.x + (rnd() - 0.5) * 70, e.gy - 1, 1, { color: ['#75352f', '#46262b', GLOW], speed: 90, life: 0.6, g: 300 });
-      if (rnd() < dt * 6) fx('smokeP', e.x + (rnd() - 0.5) * 60, e.gy - 8, { sc: 0.9, speed: 18 });
+      if (rnd() < dt * 6) fx('smokeP', e.x + (rnd() - 0.5) * 60, e.gy - 8, { speed: 18 });
       shake(0.12);
       if (e.t > EL_T.rise) {
         if (e.under) { elderGo(e, 'engulf'); return; }
@@ -511,7 +511,7 @@ window.makeCombat = function (A) {
     if (e.state === 'roar') {
       if (e.t > 0.3 && !e.did) {
         e.did = 1; AU.roar(); shake(0.7); flash(0.45); hitstop(0.12);
-        fx('ringBig', mawX, mawY, { sc: 1, speed: 16 }); fx('flareB', mawX, mawY, { sc: 1, speed: 18 });
+        fx('ringBig', mawX, mawY, { speed: 16 }); fx('flareB', mawX, mawY, { speed: 18 });
         ring(mawX, mawY, 170, { speed: 300 }); ring(mawX, mawY, 120, { speed: 200, col: GLOW });
         VX.sparkBurst(mawX, mawY, 46, { col: GLOW2, speed: 340, life: 0.9, curve: 3 }); VX.kick(0.6);
         for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; burst(mawX + Math.cos(a) * 16, mawY + Math.sin(a) * 10, 1, { color: [GLOW2, EYE], speed: 160, life: 0.6, g: 0, angle: a, spread: 0.2 }); }
@@ -539,7 +539,7 @@ window.makeCombat = function (A) {
     const next = () => { if (first) { e.cycle = 1; elderGo(e, 'engulf'); return; } e.step++; if (e.step % PATTERN.length === 0) e.cycle++; elderGo(e, PATTERN[e.step % PATTERN.length]); };
     if (e.state === 'volley' || e.state === 'fan') {
       if (e.t > 0.32 && !e.did) {
-        e.did = 1; AU.volley(); shake(0.18); fx('boltB', mawX, mawY + 2, { sc: 1, speed: 26 }); VX.sparkBurst(mawX, mawY, 14, { col: GLOW2, speed: 200, life: 0.35 }); VX.kick(0.12);
+        e.did = 1; AU.volley(); shake(0.18); fx('boltB', mawX, mawY + 2, { speed: 26 }); VX.sparkBurst(mawX, mawY, 14, { col: GLOW2, speed: 200, life: 0.35 }); VX.kick(0.12);
         if (e.state === 'volley') {                           // full ring of glowing spores with a gap to slip through
           const n = 14, gap = Math.atan2(b.y - mawY, b.x - mawX) + (rnd() < 0.5 ? 0.9 : -0.9);
           for (let k = 0; k < n; k++) { const a = gap + (k + 0.5) / n * Math.PI * 2; if (Math.abs(((a - gap + Math.PI) % (Math.PI * 2)) - Math.PI) < 0.45) continue;
@@ -555,7 +555,7 @@ window.makeCombat = function (A) {
     if (e.state === 'slam') {
       if (e.t > 0.42 && !e.did) {                              // the ground answers, shockwaves go both ways
         e.did = 1; AU.slam(); shake(0.75); hitstop(0.09); flash(0.22);
-        fx('slamUp', e.x, e.gy - 18, { sc: 1.4, speed: 18 }); ring(e.x, e.gy - 2, 140, { speed: 280, flat: 0.3 }); ring(e.x, e.gy - 2, 90, { speed: 180, flat: 0.3, col: GLOW });
+        fx('slamUp', e.x, e.gy - 18, { speed: 18 }); ring(e.x, e.gy - 2, 140, { speed: 280, flat: 0.3 }); ring(e.x, e.gy - 2, 90, { speed: 180, flat: 0.3, col: GLOW });
         burst(e.x, e.gy - 3, 26, { color: [GLOW2, EYE, '#75352f'], speed: 220, life: 0.7, g: 520, angle: -Math.PI / 2, spread: 2.6 });
         VX.sparkBurst(e.x, e.gy - 2, 34, { angle: -Math.PI / 2, spread: 2.8, speed: 320, g: 650, col: GLOW2, life: 0.7 }); VX.kick(0.6, 0, 5);
         for (const d of [-1, 1]) S.waves.push({ x: e.x + d * 30, gy: e.gy, dir: d, life: 1.25, step: 0, hit: false });
@@ -583,7 +583,7 @@ window.makeCombat = function (A) {
     const R = G.run, b = G.ball, n = R.order.length;
     R.dnaLag = Math.max(R.dnaLag, R.dnaShown); R.dna = 0; R.spores++; G.roomSpores++;
     AU.devour(); AU.dnaLoss(); shake(0.7); hitstop(0.2); flash(0.7, '#0a0912');
-    fx('popB', b.x, b.y, { sc: 1.4, speed: 22 }); ring(b.x, b.y, 70, { speed: 170 }); VX.sparkBurst(b.x, b.y, 44, { col: '#fff2cc', speed: 300, life: 0.8, curve: 6 }); VX.kick(0.8);
+    fx('popB', b.x, b.y, { speed: 22 }); ring(b.x, b.y, 70, { speed: 170 }); VX.sparkBurst(b.x, b.y, 44, { col: '#fff2cc', speed: 300, life: 0.8, curve: 6 }); VX.kick(0.8);
     burst(b.x, b.y, 26, { color: [DEEP, '#fff2cc', GLOW], speed: 130, life: 0.8 });
     popup(n ? `It ate every mutation (${n})` : 'It ate everything you were', b.x, b.y - 22, '#ff9aa8');
     G.phase = 'dead'; G.phaseT = 0.45; G.deadHold = 1.4; G.eaten = true;
@@ -595,7 +595,7 @@ window.makeCombat = function (A) {
     const R = G.run, b = G.ball;
     R.dnaLag = Math.max(R.dnaLag, R.dnaShown); R.dna = 0; R.spores++; G.roomSpores++;
     AU.engulf(); AU.dnaLoss(); shake(0.6); hitstop(0.18); flash(0.6, '#0a0912');
-    fx('popB', b.x, b.y, { sc: 1.4, speed: 22 }); ring(b.x, b.y, 60, { speed: 160 }); VX.sparkBurst(b.x, b.y, 40, { col: '#fff2cc', speed: 300, life: 0.8, curve: 6 }); VX.kick(0.8);
+    fx('popB', b.x, b.y, { speed: 22 }); ring(b.x, b.y, 60, { speed: 160 }); VX.sparkBurst(b.x, b.y, 40, { col: '#fff2cc', speed: 300, life: 0.8, curve: 6 }); VX.kick(0.8);
     burst(b.x, b.y, 26, { color: [DEEP, '#fff2cc', GLOW], speed: 130, life: 0.8 });
     popup(`-${Math.round(R.dnaLag)} DNA`, b.x, b.y - 18, '#ffb0b0');
     G.phase = 'dead'; G.phaseT = 0.45; R.elderDone = true; G.cineText = null;
@@ -738,7 +738,7 @@ window.makeCombat = function (A) {
       const e = S.elder;
       if (e && e.state !== 'rise' && e.state !== 'sated') {
         for (const t of S.toxins) if ((t.x - e.x) ** 2 + ((t.y - (e.gy - 34)) * 1.3) ** 2 < 32 ** 2) {
-          t.life = 0; e.flash = 0.08; AU.splat(); S.splats.push({ x: t.x, y: t.y, t: 0 }); fx('impB', t.x, t.y, { sc: 0.5, speed: 30 });
+          t.life = 0; e.flash = 0.08; AU.splat(); S.splats.push({ x: t.x, y: t.y, t: 0 }); fx('popB', t.x, t.y, { speed: 30 });
           if (e.shrug++ === 0) popup("It doesn't even notice.", e.x, e.gy - 86, '#c2bba8');
         }
       }
@@ -765,7 +765,7 @@ window.makeCombat = function (A) {
         if (G.od > 0) { damage(e, 999, -Math.sign(dx) * 220, -180); hitstop(0.05); }       // overdrive: anything you touch is gone
         else if (b.vy > 60 && dy < -h.r * 0.3) {
           b.vy = -300; b.coyote = 0; b.slings = Math.max(b.slings || 0, 1);                 // bounce back, sling refilled
-          AU.stomp(); fx('sparkB', b.x, b.y + 4, { sc: 0.8 }); fx('hitDir', b.x, b.y + 6, { sc: 0.6, rot: Math.PI / 2, speed: 30 }); damage(e, 1, 0, -60);
+          AU.stomp(); fx('sparkB', b.x, b.y + 4); fx('hitDir', b.x, b.y + 6, { rot: Math.PI / 2, speed: 30 }); damage(e, 1, 0, -60);
           e.sq = 1;
         } else if ((e.type !== 'worm' || e.state === 'strike') && !fleeing()) {
           if (hurtPlayer(e.type === 'drift' ? 6 : (e.dmg || 10), h.x, h.y)) {
@@ -788,17 +788,17 @@ window.makeCombat = function (A) {
         if ((t.x - h.x) ** 2 + (t.y - h.y) ** 2 < (h.r + 2) ** 2) {
           t.life = 0; const d = Math.sign(t.vx) || 1;
           damage(e, t.dmg, d * 150, -110); AU.splat(); S.splats.push({ x: t.x, y: t.y, t: 0 });
-          fx('splatG', t.x, t.y, { sc: 0.55, speed: 30 }); VX.sparkBurst(t.x, t.y, 6, { col: '#b6ff5a', speed: 150, life: 0.25 });
+          fx('sparkG', t.x, t.y, { speed: 34 }); VX.sparkBurst(t.x, t.y, 6, { col: '#b6ff5a', speed: 150, life: 0.25 });
           burst(t.x, t.y, 8, { color: ['#b6ff5a', '#f0ffb0', '#6fbf3a'], speed: 90, life: 0.45 });
         }
       }
       for (const s of S.shots) if (t.life > 0 && s.life > 0 && (t.x - s.x) ** 2 + (t.y - s.y) ** 2 < (s.r + 4) ** 2) {   // shoot spores out of the air
-        t.life = 0; s.life = 0; AU.splat(); fx('orbPop', s.x, s.y, { sc: 0.4, speed: 34 }); burst(s.x, s.y, 8, { color: [GLOW2, '#b6ff5a'], speed: 80, life: 0.4 });
+        t.life = 0; s.life = 0; AU.splat(); fx('sparkB', s.x, s.y, { speed: 34 }); burst(s.x, s.y, 8, { color: [GLOW2, '#b6ff5a'], speed: 80, life: 0.4 });
       }
       if (t.life > 0 && solidAt(t.x, t.y)) {
         t.life = 0; AU.splat(); S.splats.push({ x: t.x, y: t.y - 2, t: 0 }); burst(t.x, t.y - 2, 7, { color: ['#b6ff5a', '#6fbf3a'], speed: 70, life: 0.4 });
         S.clouds.push({ x: t.x - Math.sign(t.vx) * 3, y: t.y - 6, t: 0, life: 1.3, dmg: t.dmg * 0.5, hit: new Set() });
-        fx('poisonG', t.x - Math.sign(t.vx) * 3, t.y - 14, { sc: 0.45, speed: 14 });
+        burst(t.x, t.y, 2, { color: ['#8fdc4a', '#b6ff5a'], speed: 14, life: 0.5, g: -20 });
       }
     }
     S.toxins = S.toxins.filter(t => t.life > 0);
@@ -827,8 +827,8 @@ window.makeCombat = function (A) {
     for (const s of S.shots) {
       s.life -= dt; s.vy += s.g * dt; s.x += s.vx * dt; s.y += s.vy * dt;
       s.trail.push([s.x, s.y]); if (s.trail.length > 5) s.trail.shift();
-      if ((s.x - b.x) ** 2 + (s.y - b.y) ** 2 < (PHYS_R + s.r) ** 2) { s.life = 0; if (hurtPlayer(s.dmg, s.x, s.y)) fx('orbPop', s.x, s.y, { sc: 0.4, speed: 34 }); }
-      else if (solidAt(s.x, s.y) || waterAt(s.x, s.y)) { s.life = 0; fx('orbPop', s.x, s.y - 2, { sc: 0.35, speed: 34 }); VX.sparkBurst(s.x, s.y - 2, 4, { col: GLOW2, speed: 110, life: 0.22 }); burst(s.x, s.y - 2, 5, { color: [GLOW, GLOW2], speed: 50, life: 0.35 }); }
+      if ((s.x - b.x) ** 2 + (s.y - b.y) ** 2 < (PHYS_R + s.r) ** 2) { s.life = 0; if (hurtPlayer(s.dmg, s.x, s.y)) fx('sparkB', s.x, s.y, { speed: 34 }); }
+      else if (solidAt(s.x, s.y) || waterAt(s.x, s.y)) { s.life = 0; fx('sparkB', s.x, s.y - 2, { speed: 34 }); VX.sparkBurst(s.x, s.y - 2, 4, { col: GLOW2, speed: 110, life: 0.22 }); burst(s.x, s.y - 2, 5, { color: [GLOW, GLOW2], speed: 50, life: 0.35 }); }
     }
     S.shots = S.shots.filter(s => s.life > 0);
     // the elders shockwaves, jump over them
@@ -837,7 +837,7 @@ window.makeCombat = function (A) {
       const gy = groundBelow(nx, w.gy - 24);
       if (gy == null || Math.abs(gy - w.gy) > 18) { w.life = 0; continue; }
       w.x = nx; w.gy = gy; w.step += 150 * dt;
-      if (w.step > 11) { w.step = 0; fx('slamUp', w.x, w.gy - 10, { sc: 0.55, speed: 28 }); VX.sparkBurst(w.x, w.gy - 2, 3, { angle: -Math.PI / 2, spread: 1, speed: 160, g: 600, col: GLOW2, life: 0.3 }); burst(w.x, w.gy - 1, 2, { color: [GLOW2, '#75352f'], speed: 70, life: 0.4, g: 400, angle: -Math.PI / 2, spread: 1 }); }
+      if (w.step > 11) { w.step = 0; fx('slamUp', w.x, w.gy - 10, { speed: 28 }); VX.sparkBurst(w.x, w.gy - 2, 3, { angle: -Math.PI / 2, spread: 1, speed: 160, g: 600, col: GLOW2, life: 0.3 }); burst(w.x, w.gy - 1, 2, { color: [GLOW2, '#75352f'], speed: 70, life: 0.4, g: 400, angle: -Math.PI / 2, spread: 1 }); }
       if (!w.hit && Math.abs(b.x - w.x) < 9 && b.y > w.gy - 16 && b.y < w.gy + 4) { w.hit = true; hurtPlayer(8, w.x, w.gy); }
     }
     S.waves = S.waves.filter(w => w.life > 0);
@@ -862,20 +862,10 @@ window.makeCombat = function (A) {
 
   /* drawing */
   function px(c, x, y, col) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), 1, 1); }
-  /* pixel disc made of scanlines (crisp, no blurry edges) */
-  function disc(c, cx, cy, r, flat = 1) {
-    cx = Math.round(cx); cy = Math.round(cy);
-    for (let y = -Math.floor(r * flat); y <= Math.floor(r * flat); y++) {
-      const w = Math.floor(Math.sqrt(Math.max(0, r * r - (y / flat) * (y / flat))));
-      c.fillRect(cx - w, cy + y, w * 2 + 1, 1);
-    }
-  }
-  /* soft glow in steps, added on top of the scene */
-  function glow(c, x, y, r, col, a) {
-    c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = col;
-    for (let k = 3; k >= 1; k--) { c.globalAlpha = a * (0.35 + (3 - k) * 0.25) / 3; disc(c, x, y, r * k / 3); }
-    c.restore();
-  }
+  /* rivals glow with a one pixel rim, brighter while they wind up */
+  let rimCol = null;
+  function glow(col, hot) { rimCol = hot ? '#cddcff' : col; }
+  function halo(c, x, y, col) { x = Math.round(x); y = Math.round(y); c.fillStyle = col; c.fillRect(x - 4, y, 9, 1); c.fillRect(x, y - 4, 1, 9); c.fillRect(x - 3, y - 2, 7, 5); c.fillRect(x - 2, y - 3, 5, 7); }
   const MAN = window.ENEMY_MANIFEST || {};
   function frame(name, f) {
     const M = MAN[name], img = A.IMG['en_' + name];
@@ -893,23 +883,25 @@ window.makeCombat = function (A) {
   /* draws frame f of an animation with its anchor at (x, y) */
   // from level 4 the rivals are their mutated selves: one bigger sprite, animated by squash and bob
   const MX_SKIP = /^(sh_puff|sh_die|wm_lurk|wm_emerge|wm_burrow|bl_burst|bl_die|mt_die|ln_die|dc_die)/;
+  function drawSpr(c, img, M, x, y, flip, alpha, sx, sy) {      // squash moves whole pixels, see PK.stretch
+    const s = PK.stretch(img, img.width * sx, img.height * sy), ax = Math.round(M[4] * s.width / img.width), ay = Math.round(M[5] * s.height / img.height);
+    if (rimCol && alpha === 1) { PK.blit(c, PK.rim(s, rimCol), ax + 1, ay + 1, x, y, flip); rimCol = null; }
+    PK.blit(c, s, ax, ay, x, y, flip, alpha);
+  }
   function mutantAnim(c, name, f, x, y, face, o) {
     const key = 'mx_' + name.slice(0, 2), M = MAN[key]; if (!M || MX_SKIP.test(name)) return false;
     const spr = frame(key, 0); if (!spr) return false;
     const ph = f * 0.9, act = /attack|charge|swell|strike|despawn|spawn/.test(name);
     const sy = 1 + (act ? 0.12 : 0.05) * Math.sin(ph * (act ? 2.2 : 1)), sx = 2 - sy;
     const flip = M[6] ? face > 0 : face < 0, img = o.flash ? white(spr) : spr;
-    c.save(); c.globalAlpha = o.alpha ?? 1;
-    c.translate(Math.round(x), Math.round(y)); c.scale((flip ? -1 : 1) * sx, sy);
-    c.drawImage(img, -M[4], -M[5]); c.restore();
-    return true;
+    drawSpr(c, img, M, x, y, flip, o.alpha ?? 1, sx, sy); return true;
   }
   function anim(c, name, f, x, y, face, o = {}) {
     if (G.level >= 3 && G.w && !G.w.garden && mutantAnim(c, name, f, x, y, face, o)) return;
     const M = MAN[name]; if (!M) return;
     const spr = frame(name, o.hold ? Math.min(M[3] - 1, f) : f); if (!spr) return;
     const flip = M[6] ? face > 0 : face < 0;
-    PK.blit(c, o.flash ? white(spr) : spr, M[4], M[5], x, y, flip, o.sc || 1, o.alpha ?? 1);
+    drawSpr(c, o.flash ? white(spr) : spr, M, x, y, flip, o.alpha ?? 1, o.sx || 1, o.sy || 1);
   }
   function hpPips(c, e, x, y) {
     if (e.hp >= e.max) return;
@@ -919,7 +911,7 @@ window.makeCombat = function (A) {
   }
   function drawShroom(c, e, t) {
     const foot = e.y + e.r, fl = e.flash > 0;
-    glow(c, e.x, e.y - 12, 16 + (e.charge > 0 ? 8 * (1 - e.charge / 0.42) : 0), CAP, 0.38);
+    glow('#4c5aa6', e.charge > 0);
     if (fl) anim(c, 'sh_hurt', 0, e.x, foot, e.face, { flash: true });
     else if (e.charge > 0) anim(c, 'sh_despawn', (1 - e.charge / 0.42) * 3.9, e.x, foot, e.face, { hold: true });       // puffing up to spit
     else if (e.spat > 0) anim(c, 'sh_spawn', 5 + (0.35 - e.spat) * 8, e.x, foot, e.face, { hold: true });
@@ -930,7 +922,7 @@ window.makeCombat = function (A) {
     hpPips(c, e, e.x, e.y - 22);
   }
   function drawDrift(c, e, t) {
-    glow(c, e.x, e.y - 2, 20 + (e.charge > 0 ? 10 * (1 - e.charge / 0.5) : 0), CAP, 0.4);
+    glow('#4c5aa6', e.charge > 0);
     if (e.ghost) anim(c, 'dc_idle', 0, e.ghost.x, e.ghost.y, e.face, { alpha: e.ghost.t / 0.3 * 0.4 });
     if (e.flash > 0) anim(c, 'dc_hit', 0, e.x, e.y, e.face, { flash: true });
     else if (e.charge > 0) anim(c, 'dc_attack', (1 - e.charge / 0.5) * 3.9, e.x, e.y, e.face, { hold: true });
@@ -940,7 +932,7 @@ window.makeCombat = function (A) {
   }
   function drawWorm(c, e, t) {
     const T = WORM_T, fl = e.flash > 0, o = { flash: fl };
-    if (e.state !== 'lurk') glow(c, e.x, e.gy - 16, 14, CAP, 0.3);
+    if (e.state !== 'lurk') glow('#4c5aa6', e.state === 'strike');
     if (e.state === 'lurk') anim(c, 'wm_lurk', e.t * 4, e.x, e.gy, e.face);
     else if (e.state === 'emerge') anim(c, 'wm_emerge', e.st / T.emerge * 6, e.x, e.gy, e.face, { hold: true, flash: fl });
     else if (e.state === 'strike') anim(c, 'wm_strike', e.st / T.strike * 8, e.x, e.gy, e.face, { hold: true, flash: fl });
@@ -952,7 +944,7 @@ window.makeCombat = function (A) {
   function drawElder(c, t) {
     const e = S.elder; if (!e) return;
     const T = EL_T, o = { flash: e.flash > 0, hold: true };
-    glow(c, e.x, e.gy - 40, 46, CAP, 0.8);
+    glow('#6f8be0', e.state === 'roar' || e.state === 'engulf');
     let name = 'el_idle', f = e.t * 9; o.hold = false;
     if (e.state === 'rise') { name = 'el_rise'; f = e.t / T.rise * 8; o.hold = true; }
     else if (e.state === 'roar') { name = 'el_roar'; f = e.t / T.roar * 8; o.hold = true; }
@@ -964,7 +956,7 @@ window.makeCombat = function (A) {
   }
   function drawBloater(c, e, t) {
     const foot = e.y + e.r, fl = e.flash > 0, sw = e.state === 'swell' ? e.st / SWELL_T : 0;
-    glow(c, e.x, e.y - 6, 18 + sw * 14, '#a8562f', 0.4 + sw * 0.3);
+    glow(sw > 0 ? '#ffb35c' : '#a8562f', false);
     if (fl) anim(c, 'bl_hit', 0, e.x, foot, e.face, { flash: true });
     else if (sw) anim(c, 'bl_swell', sw * 5.9, e.x, foot, e.face, { hold: true, flash: sw > 0.7 && Math.floor(e.t * 20) % 2 === 0 });
     else if (Math.abs(e.vx) > 4) anim(c, 'bl_walk', e.t * 8, e.x, foot, e.face);
@@ -973,7 +965,7 @@ window.makeCombat = function (A) {
   }
   function drawMite(c, e, t) {
     const foot = e.y + e.r;
-    glow(c, e.x, e.y - 1, 7, '#7a4fb0', 0.35);
+    glow('#714b8b', false);
     if (e.flash > 0) anim(c, 'mt_idle', 0, e.x, foot, e.face, { flash: true });
     else if (!e.ground) anim(c, 'mt_hop', e.vy < -60 ? 1 : e.vy < 60 ? 2 : 3, e.x, foot, e.face);
     else anim(c, 'mt_idle', e.t * 8, e.x, foot, e.face);
@@ -981,7 +973,7 @@ window.makeCombat = function (A) {
   function drawLancer(c, e, t) {
     const fl = e.flash > 0, mx = e.x, my = e.gy - 40;
     const k = e.state === 'charge' ? Math.min(1, e.st / LANCE_T) : 0;
-    glow(c, e.x, e.gy - 30, 16 + k * 10, '#3f9a74', 0.38 + k * 0.3);
+    glow(k > 0.5 ? '#8ff0c0' : '#348a68', false);
     if (e.aim) {                                    // the aim line: faint while it tracks you, bright and blinking once it locks
       const locked = e.st > LANCE_T - LANCE_LOCK, ax = e.aim.x - mx, ay = e.aim.y - my, L = Math.hypot(ax, ay) || 1;
       const len = Math.min(340, L + 120), n = Math.floor(len / 3);
@@ -1023,18 +1015,19 @@ window.makeCombat = function (A) {
     drawCorpses(c);
     drawElder(c, t);
     for (const e of S.enemies) {
+      rimCol = null;
       if (e.dead || Math.abs(e.x - cam.x - 320) > 380 || Math.abs(e.y - cam.y - 200) > 260) continue;
       if (e.type === 'shroom') drawShroom(c, e, t); else if (e.type === 'drift') drawDrift(c, e, t);
       else if (e.type === 'bloater') drawBloater(c, e, t); else if (e.type === 'mite') drawMite(c, e, t);
       else if (e.type === 'lancer') drawLancer(c, e, t); else drawWorm(c, e, t);
     }
-    for (const m of S.motes) { c.globalAlpha = Math.min(1, (m.life - m.t) * 2) * 0.8; px(c, m.x, m.y, m.t % 0.4 < 0.2 ? (m.col ? m.col[1] : GLOW2) : (m.col ? m.col[0] : GLOW)); }
+    for (const m of S.motes) { if (m.life - m.t < 0.4 && m.t % 0.2 < 0.1) continue; px(c, m.x, m.y, m.t % 0.4 < 0.2 ? (m.col ? m.col[1] : GLOW2) : (m.col ? m.col[0] : GLOW)); }
     c.globalAlpha = 1;
     for (const cl of S.clouds) {
       const k = cl.t / cl.life;
       for (let i = 0; i < 14; i++) {
         const a = i * 2.4 + cl.t * 1.5, r = 4 + (i % 5) * 2.2 + k * 4;
-        c.globalAlpha = 0.5 * (1 - k); px(c, cl.x + Math.cos(a) * r, cl.y + Math.sin(a) * r * 0.6, i % 3 ? '#b6ff5a' : '#e8ffb0');
+        if (i / 14 < k) continue; px(c, cl.x + Math.cos(a) * r, cl.y + Math.sin(a) * r * 0.6, i % 3 ? '#b6ff5a' : '#e8ffb0');
       }
       c.globalAlpha = 1;
     }
@@ -1042,40 +1035,39 @@ window.makeCombat = function (A) {
       const k = p.t / p.life, R0 = p.r * Math.min(1, p.t / 0.25);
       for (let i = 0; i < 30; i++) {
         const a = i / 30 * Math.PI * 2 + i * 0.7, r = R0 * (0.55 + (i % 4) * 0.15);
-        c.globalAlpha = 0.75 * (1 - k); px(c, p.x + Math.cos(a) * r, p.y + Math.sin(a) * r * 0.8, i % 3 ? '#ffb35c' : '#ffe2a8');
+        if (((i * 7) % 30) / 30 < k) continue; px(c, p.x + Math.cos(a) * r, p.y + Math.sin(a) * r * 0.8, i % 3 ? '#ffb35c' : '#ffe2a8');
       }
-      if (p.t < 0.12) { c.globalAlpha = 1 - p.t / 0.12; glow(c, p.x, p.y, 20, '#ffb35c', 0.9); }
+      if (p.t < 0.05) { c.fillStyle = '#ffe2a8'; VX.disc(c, p.x, p.y, 8); }
       c.globalAlpha = 1;
     }
     for (const sp of S.splats) {
       const k = sp.t / 0.3, r = 2 + k * 7;
-      c.globalAlpha = 1 - k;
-      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.3; px(c, sp.x + Math.cos(a) * r, sp.y + Math.sin(a) * r * 0.8, i % 2 ? '#b6ff5a' : '#f0ffb0'); }
+      for (let i = 0; i < 8; i += k > 0.6 ? 2 : 1) { const a = i / 8 * Math.PI * 2 + 0.3; px(c, sp.x + Math.cos(a) * r, sp.y + Math.sin(a) * r * 0.8, i % 2 ? '#b6ff5a' : '#f0ffb0'); }
       if (k < 0.4) { c.fillStyle = '#e8ffb0'; c.fillRect(Math.round(sp.x) - 1, Math.round(sp.y) - 1, 3, 3); }
       c.globalAlpha = 1;
     }
     for (const s of S.shots) {                      // glowy spores: bright core, blue halo, short trail
       if (s.kind === 'lance') {                     // the lancer's shot: a hard jade streak
         const L = Math.hypot(s.vx, s.vy) || 1, ux = s.vx / L, uy = s.vy / L;
-        glow(c, s.x, s.y, 6, '#3f9a74', 0.9);
-        for (let i = 0; i < 9; i++) { c.globalAlpha = 1 - i / 9; px(c, s.x - ux * i, s.y - uy * i, i < 2 ? '#f0fff6' : i < 5 ? '#d4ffe8' : '#8ff0c0'); }
+        
+        for (let i = 0; i < 9; i++) { px(c, s.x - ux * i, s.y - uy * i, i < 2 ? '#f0fff6' : i < 5 ? '#d4ffe8' : '#8ff0c0'); }
         c.globalAlpha = 1; continue;
       }
-      s.trail.forEach(([x, y], i) => { c.globalAlpha = (i + 1) / s.trail.length * 0.45; px(c, x, y, GLOW); });
+      s.trail.forEach(([x, y], i) => { if ((i + s.trail.length) % 2) px(c, x, y, GLOW); });
       c.globalAlpha = 1;
-      glow(c, s.x, s.y, s.kind === 'orb' ? 7 : 5, '#6f8be0', 0.9);
+      halo(c, s.x, s.y, '#4c5aa6');
       const x = Math.round(s.x), y = Math.round(s.y);
       c.fillStyle = s.kind === 'orb' ? GLOW : CAP; c.fillRect(x - 1, y - 2, 3, 5); c.fillRect(x - 2, y - 1, 5, 3);
       c.fillStyle = GLOW2; c.fillRect(x - 1, y - 1, 3, 3); px(c, x, y - 1, EYE); px(c, x - 1, y - 1, EYE);
     }
     for (const r of rings) {                        // shockwave rings: thin bright pixel circle that fades as it grows
-      const k = r.r / r.max; c.globalAlpha = (1 - k) * 0.9; c.fillStyle = r.col;
+      const k = r.r / r.max; c.fillStyle = r.col; const gap = k < 0.5 ? 1 : k < 0.8 ? 2 : 4;
       const n = Math.max(16, Math.floor(r.r * 1.6));
-      for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; c.fillRect(Math.round(r.x + Math.cos(a) * r.r), Math.round(r.y + Math.sin(a) * r.r * r.flat), 1, 1); }
+      for (let i = 0; i < n; i += gap) { const a = i / n * Math.PI * 2; c.fillRect(Math.round(r.x + Math.cos(a) * r.r), Math.round(r.y + Math.sin(a) * r.r * r.flat), 1, 1); }
     }
     c.globalAlpha = 1;
     for (const tx of S.toxins) {
-      tx.trail.forEach(([x, y], i) => { c.globalAlpha = (i + 1) / tx.trail.length * 0.6; px(c, x, y, '#8fdc4a'); });
+      tx.trail.forEach(([x, y], i) => { if ((i + tx.trail.length) % 2) px(c, x, y, '#8fdc4a'); });
       c.globalAlpha = 1; c.fillStyle = '#3f7a22'; c.fillRect(Math.round(tx.x) - 2, Math.round(tx.y) - 2, 4, 4);
       c.fillStyle = '#b6ff5a'; c.fillRect(Math.round(tx.x) - 1, Math.round(tx.y) - 1, 3, 3); px(c, tx.x - 1, tx.y - 1, '#f0ffb0');
     }
@@ -1085,7 +1077,7 @@ window.makeCombat = function (A) {
     x = Math.round(x); y = Math.round(y);
     const ready = S.cd <= 0, col = aiming ? '#fff6e0' : ready ? '#eaff8a' : '#9fb88a';
     const arms = []; for (let d = 3; d <= 7; d++) arms.push([-d, 0], [d, 0], [0, -d], [0, d]);
-    c.globalAlpha = 0.9; c.fillStyle = '#1a1424';                     // dark outline so it reads on any background
+    c.fillStyle = '#1a1424';                     // dark outline so it reads on any background
     for (const [dx, dy] of arms.concat([[0, 0]])) c.fillRect(x + dx - 1, y + dy - 1, 3, 3);
     c.globalAlpha = 1; c.fillStyle = col;
     for (const [dx, dy] of arms) c.fillRect(x + dx, y + dy, 1, 1);
@@ -1095,6 +1087,6 @@ window.makeCombat = function (A) {
 
   const elderActive = () => !!S.elder && S.elder.state !== 'sated';
   const stalking = () => !!S.stalk && S.stalk.state === 'stalk';
-  return { areaHit, anim, S, reset, update, fxTick, updateElder, drawElder, elderActive, stalking, noteLoss, draw, drawReticle, blast, autoBlast, hurtPlayer, damage, makeShroom, makeDrift, makeWorm, makeBloater, makeMite, makeLancer, simLeap, lights, disc };
+  return { areaHit, anim, S, reset, update, fxTick, updateElder, drawElder, elderActive, stalking, noteLoss, draw, drawReticle, blast, autoBlast, hurtPlayer, damage, makeShroom, makeDrift, makeWorm, makeBloater, makeMite, makeLancer, simLeap, lights, disc: VX.disc };
 };
 })();

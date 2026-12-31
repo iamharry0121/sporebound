@@ -15,7 +15,7 @@ window.makeVFX = function (V) {
     }
   }
 
-  /* sparks */
+  /* sparks. they get shorter as they die instead of fading */
   const sparks = [];
   function spark(x, y, a, speed, o = {}) {
     sparks.push({ x, y, a, s: speed, life: o.life || 0.4, max: o.life || 0.4, col: o.col || '#ffffff', core: o.core || '#ffffff',
@@ -39,9 +39,7 @@ window.makeVFX = function (V) {
   }
   function drawSparks(c) {
     for (const p of sparks) {
-      const k = p.life / p.max, L = Math.max(1, Math.min(14, p.s * p.len * (0.5 + k))), dx = Math.cos(p.a), dy = Math.sin(p.a);
-      if (p.glow) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25 * k; c.fillStyle = p.col; disc(c, p.x, p.y, 2 + k * 2); c.restore(); }
-      c.globalAlpha = Math.min(1, k * 1.6);
+      const k = p.life / p.max, L = Math.floor(Math.max(0, Math.min(14, p.s * p.len * (0.5 + k)) * Math.min(1, k * 2))), dx = Math.cos(p.a), dy = Math.sin(p.a);
       for (let j = 0; j <= L; j++) {
         c.fillStyle = j < 1.5 ? p.core : p.col;
         c.fillRect(Math.round(p.x - dx * j), Math.round(p.y - dy * j), 1, 1);
@@ -57,7 +55,7 @@ window.makeVFX = function (V) {
     for (let i = ghosts.length - 1; i >= 0; i--) {
       const g = ghosts[i]; g.t += dt; const k = 1 - g.t / 0.28;
       if (k <= 0) { ghosts.splice(i, 1); continue; }
-      c.globalAlpha = g.a * k; c.drawImage(g.spr, Math.round(g.x - g.ax), Math.round(g.y - g.ay));
+      c.globalAlpha = k > 0.5 ? g.a : g.a / 2; c.drawImage(g.spr, Math.round(g.x - g.ax), Math.round(g.y - g.ay));
     }
     c.globalAlpha = 1;
   }
@@ -69,9 +67,9 @@ window.makeVFX = function (V) {
     for (let i = rings.length - 1; i >= 0; i--) {
       const r = rings[i]; r.r += r.sp * dt * (1 - r.r / r.max * 0.7);
       if (r.r >= r.max) { rings.splice(i, 1); continue; }
-      c.globalAlpha = (1 - r.r / r.max) * 0.8; c.fillStyle = r.col;
+      c.fillStyle = r.col; const gap = r.r < r.max * 0.5 ? 1 : r.r < r.max * 0.8 ? 2 : 4;      // breaks up into dots as it spreads
       const n = Math.max(12, Math.floor(r.r * 1.8));
-      for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2; c.fillRect(Math.round(r.x + Math.cos(a) * r.r), Math.round(r.y + Math.sin(a) * r.r * r.flat), 1, 1); }
+      for (let j = 0; j < n; j += gap) { const a = j / n * Math.PI * 2; c.fillRect(Math.round(r.x + Math.cos(a) * r.r), Math.round(r.y + Math.sin(a) * r.r * r.flat), 1, 1); }
     }
     c.globalAlpha = 1;
   }
@@ -90,31 +88,20 @@ window.makeVFX = function (V) {
   /* light */
   const dark = document.createElement('canvas'); dark.width = VW; dark.height = VH;
   const dc = dark.getContext('2d');
-  const STEPS = [[1, 0.16], [0.82, 0.16], [0.64, 0.18], [0.47, 0.2], [0.3, 0.24]];
+  const ZONES = [[1, 0.8], [0.78, 0.45], [0.52, 0]];      // radius, how much of the dark is left. three flat zones, and lights merge instead of stacking
   /* lights: {x, y, r, col, p} in world space. amb: 0..1 how dark. tint: the colour of the dark */
   function drawLight(cx, cy, lights, amb, tint = [8, 7, 15]) {
     const c = ctx(); if (amb < 0.02) return;
     dc.globalCompositeOperation = 'source-over'; dc.clearRect(0, 0, VW, VH);
-    dc.fillStyle = `rgba(${tint[0]},${tint[1]},${tint[2]},${Math.min(0.94, amb)})`; dc.fillRect(0, 0, VW, VH);
-    dc.globalCompositeOperation = 'destination-out';
-    const vis = [];
-    for (const l of lights) {
-      const x = l.x - cx, y = l.y - cy; if (x < -l.r || y < -l.r || x > VW + l.r || y > VH + l.r) continue;
-      vis.push([x, y, l]);
-      const p = l.p ?? 1;
-      for (const [f, a] of STEPS) { dc.fillStyle = `rgba(0,0,0,${a * p})`; disc(dc, x, y, l.r * f, 0.82); }
+    const A = Math.min(0.94, amb), shade = a => `rgba(${tint[0]},${tint[1]},${tint[2]},${a})`;
+    dc.fillStyle = shade(A); dc.fillRect(0, 0, VW, VH);
+    for (const [f, k] of ZONES) {
+      dc.globalCompositeOperation = 'destination-out'; dc.fillStyle = '#000';      // punch every hole
+      for (const l of lights) { const r = l.r * f * (0.6 + 0.4 * (l.p ?? 1)), x = l.x - cx, y = l.y - cy; if (x > -r && y > -r && x < VW + r && y < VH + r) disc(dc, x, y, r, 0.82); }
+      if (k) { dc.globalCompositeOperation = 'destination-over'; dc.fillStyle = shade(A * k); dc.fillRect(0, 0, VW, VH); }      // then one even tone behind them all
     }
+    dc.globalCompositeOperation = 'source-over';
     c.drawImage(dark, 0, 0);
-    // bloom, each light tints the scene its own colour
-    c.save(); c.globalCompositeOperation = 'lighter';
-    for (const [x, y, l] of vis) {
-      if (!l.col) continue;
-      c.fillStyle = l.col;
-      const k = (l.p ?? 1) * Math.min(1, amb * 2.2);
-      c.globalAlpha = 0.06 * k; disc(c, x, y, l.r * 0.7, 0.82);
-      c.globalAlpha = 0.08 * k; disc(c, x, y, l.r * 0.34, 0.82);
-    }
-    c.restore();
   }
 
   /* vignette */
@@ -123,9 +110,8 @@ window.makeVFX = function (V) {
     const v = vig.getContext('2d'), img = v.createImageData(VW, VH), d = img.data;
     for (let y = 0; y < VH; y++) for (let x = 0; x < VW; x++) {
       const u = (x - VW / 2) / (VW / 2), w = (y - VH / 2) / (VH / 2), r = Math.sqrt(u * u * 0.8 + w * w);
-      const a = Math.max(0, r - 0.8) / 0.55, B = [[0, 8], [12, 4]][y % 2][x % 2] / 16;      // smooth falloff with ordered dither so it stays pixel crisp
-      const lv = Math.min(8, Math.floor(a * 8 + B));
-      const k = (y * VW + x) * 4; d[k] = 6; d[k + 1] = 5; d[k + 2] = 12; d[k + 3] = lv * 17;
+      const lv = Math.min(4, Math.max(0, Math.ceil((r - 0.92) * 9)));      // four flat steps
+      const k = (y * VW + x) * 4; d[k] = 6; d[k + 1] = 5; d[k + 2] = 12; d[k + 3] = lv * 30;
     }
     v.putImageData(img, 0, 0);
   }
@@ -142,7 +128,7 @@ window.makeVFX = function (V) {
     dc.globalCompositeOperation = 'destination-out'; dc.fillStyle = '#000'; if (r > 0.5) disc(dc, I.x, I.y, r);
     c.drawImage(dark, 0, 0);
     // thin glowy edge on the iris
-    if (r > 2 && r < R) { c.globalAlpha = 0.6; c.fillStyle = '#fff2cc'; const n = Math.floor(r * 2); for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2; c.fillRect(Math.round(I.x + Math.cos(a) * r), Math.round(I.y + Math.sin(a) * r), 1, 1); } c.globalAlpha = 1; }
+    if (r > 2 && r < R) { c.fillStyle = '#fff2cc'; const n = Math.floor(r * 2); for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2; c.fillRect(Math.round(I.x + Math.cos(a) * r), Math.round(I.y + Math.sin(a) * r), 1, 1); } c.globalAlpha = 1; }
     if (I.t >= I.dur) { G.iris = null; if (I.done) I.done(); }
   }
 

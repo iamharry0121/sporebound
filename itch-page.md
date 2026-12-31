@@ -2,7 +2,7 @@
 
 Paste the part under the line into the itch description. Put `media/hero.gif` right under the first line and the screenshots in the sidebar.
 
-Embed settings: 960 × 600, fullscreen button on, mobile friendly on (landscape).
+Embed settings: 1280 × 800 (the game only scales in whole steps, so 640 × 400 or 1280 × 800 fills the frame), fullscreen button on, mobile friendly on (landscape).
 
 ---
 

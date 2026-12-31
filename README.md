@@ -39,6 +39,8 @@ It works on phones too, with on-screen buttons.
 
 ![Level 1](media/level1.png)
 
+![The garden at the end](media/garden.png)
+
 | | |
 | --- | --- |
 | ![Level 5, after a few falls have lit it back up](media/level5-bloom.png) | ![Level 7](media/level7.png) |
@@ -53,6 +55,8 @@ No engine and no libraries, just plain JavaScript drawing to a 640×400 canvas t
 | `src/gen.js` | Level generation |
 | `src/combat.js` | Rivals, the Elder and toxin |
 | `src/vfx.js`, `src/pixelkit.js` | Particles, lighting and sprite helpers |
+| `src/palette.js` | The master palette, and the shader that snaps every frame to it |
+| `src/garden-art.js` | The cherry trees, petals and small sprites |
 | `src/game.js` | Everything else: input, audio, HUD, menus |
 
 The levels are generated, so to make sure none of them are impossible, `tools/levelcheck.js` runs the real physics and searches for a route through every level. `tools/placecheck.js` checks nothing is floating, buried or overlapping. Both run with Node:

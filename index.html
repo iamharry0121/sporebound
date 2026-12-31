@@ -7,9 +7,7 @@
 <title>Sporebound — every miss grows something</title>
 <style>
   html,body{margin:0;height:100%;background:#120d1c;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
-  body{display:flex;align-items:center;justify-content:center}
-  canvas{display:block;outline:none;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;
-    width:min(100vw,calc(100vh * 640 / 400));height:min(100vh,calc(100vw * 400 / 640));}
+  canvas{display:block;position:absolute;transform-origin:0 0;outline:none;image-rendering:crisp-edges;image-rendering:pixelated;touch-action:none}
 </style>
 </head>
 <body>
@@ -19,6 +17,8 @@
 <script src="src/fx-manifest.js"></script>
 <script src="src/pixelkit.js"></script>
 <script src="src/enemy-manifest.js"></script>
+<script src="src/palette.js"></script>
+<script src="src/garden-art.js"></script>
 <script src="src/vfx.js"></script>
 <script src="src/combat.js"></script>
 <script src="src/game.js"></script>
