@@ -150,10 +150,6 @@ const PETAL_NEAR = [['...555', '..5555', '.55554', '55554.', '4544..'], ['.55555
 const PETAL_COL = [{ 5: BLOOM[5], 4: BLOOM[4] }, { 5: BLOOM[4], 4: BLOOM[3] }, { 5: BLOOM[6], 4: BLOOM[5] }];
 function petal(c, x, y, frame, col, near) { rows(c, (near ? PETAL_NEAR : PETAL)[frame & 3], x, y, PETAL_COL[col % 3]); }
 
-/* the face in the hood, redrawn at the size it is shown */
-const FACE = ['...34444....', '..34444443..', '.3444444433.', '.3445544432.', '344444444332', '311144431112', '300044330002', '330044330022', '344444543332', '.34444543322', '.34434433232', '.33422222321', '..334443321.', '..233333221.', '...2333221..', '....22211...'];
-const FACE_PAL = { 5: '#f1ede2', 4: '#ddd7c7', 3: '#c2bba8', 2: '#a29a86', 1: '#7a7364', 0: '#07060c' };
-
 /* small arrows for the eight directions */
 const ARROW = [['..#..', '..##.', '#####', '..##.', '..#..'], ['.####', '..###', '.####', '###.#', '##...']];
 function arrow(c, x, y, dir, col) {
@@ -165,5 +161,5 @@ function arrow(c, x, y, dir, col) {
 /* the floating relic */
 const RELIC = ['.....#.....', '....#b#....', '...#bbb#...', '..#bwbbb#..', '.#bwwbbbb#.', '#bbwwbbbbs#', '#bbwbbbbbs#', '.#bbbbbbs#.', '.#bbbbbbs#.', '.#bbbbbss#.', '..#bbbss#..', '..#bbsss#..', '...#####...'];
 
-window.GART = { rows, epx, cherry, grove, petal, arrow, FACE, FACE_PAL, RELIC, BLOOM, BARK };
+window.GART = { rows, epx, cherry, grove, petal, arrow, RELIC, BLOOM, BARK };
 })();

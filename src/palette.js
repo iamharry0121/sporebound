@@ -71,5 +71,13 @@ function snap(src) {
     cpu.getContext('2d').putImageData(im, 0, 0); return cpu;
   } catch (e) { return src; }      // opened straight from disk, the browser won't let us read pixels
 }
-window.PAL = { COLORS, snap, nearest };
+/* let a finished picture keep its own exact colours through the snap */
+function keep(c) {
+  try {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] === 255) { const k = at(d[i] >> 2, d[i + 1] >> 2, d[i + 2] >> 2); lut[k] = d[i]; lut[k + 1] = d[i + 1]; lut[k + 2] = d[i + 2]; }
+    if (gl) { gl.activeTexture(gl.TEXTURE1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, S, S, 0, gl.RGBA, gl.UNSIGNED_BYTE, lut); gl.activeTexture(gl.TEXTURE0); }
+  } catch (e) { }
+}
+window.PAL = { COLORS, snap, nearest, keep };
 })();

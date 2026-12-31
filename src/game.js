@@ -1371,19 +1371,22 @@ function buildFigure() {
     if (y >= 26 && Math.abs(((x - cx) + 40) % 7 - 3.5) < 0.6) li -= 0.25;                                       // folds
     if (y > H - 4) li += 0.2;
     put(x, y, RO[Math.max(0, Math.min(4, Math.floor(li * 5)))]);
-    if (y > H - 3) put(x, y, '#c9a2ff');                                              // bottom edge glows a lil
+    if (y > H - 3) put(x, y, (x + y) % 2 ? '#8f97a8' : '#c9a2ff');                                              // bottom edge glows a lil
   }
   for (let y = 2; y < 25; y++) for (let x = 0; x < W; x++) {                                                   // the dark inside the hood
     const u = (x + 0.5 - cx) / 8.5, w = (y - 14) / 11; if (u * u + w * w < 1) put(x, y, '#07060b');
   }
-  ART.rows(x2, ART.FACE, cx - 6, 7, ART.FACE_PAL);
+  if (!maskPortrait) maskPortrait = buildMaskPortrait();
+  x2.drawImage(maskPortrait, 0, 0, 46, 50, cx - 11, 3, 23, 25);
   return c;
 }
 function drawFigure(x, y, t) {
-  if (!figureCanvas) figureCanvas = buildFigure();
+  if (!figureCanvas) PAL.keep(figureCanvas = buildFigure());
   const bob = Math.round(Math.sin(t * 1.6) * 1.2);
-  ctx.drawImage(PK.rim(figureCanvas, '#8a62c4'), Math.round(x - 21), Math.round(y) - 67 + bob);
-  ctx.drawImage(figureCanvas, Math.round(x - 20), Math.round(y) - 66 + bob);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const [r, a] of [[34, 0.05], [24, 0.06], [14, 0.07]]) { ctx.globalAlpha = a; ctx.fillStyle = '#c9a2ff'; VX.disc(ctx, x, y - 36 + bob, r, 1); }
+  ctx.restore();
+  ctx.drawImage(figureCanvas, Math.round(x - 20), y - 66 + bob);
   for (let k = 0; k < 6; k++) { const a = t * 0.8 + k * 1.05, r = 24; ctx.fillStyle = k % 2 ? '#c9a2ff' : '#fff2cc'; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y - 34 + Math.sin(a) * r * 0.45 + bob), 1, 1); }
 }
 /* the garden. all the art is in garden-art.js */
@@ -1580,6 +1583,7 @@ function drawOrbs(dt) {
 }
 
 // the hooded one
+// Death's portrait and figure are final. don't restyle them
 function buildMaskPortrait() {
   const W = 46, H = 50, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x2 = c.getContext('2d'), img = x2.createImageData(W, H), d = img.data;
@@ -1628,8 +1632,11 @@ function buildMaskPortrait() {
     if (y >= 24 && y <= 30 && nx > -0.2 && nx <= -0.08) li += 0.1;             // nose ridge
     if (y === 32 && Math.abs(nx) < 0.12) li -= 0.1;                            // under the nose
     if (y >= 38 && y <= 39 && Math.abs(nx) < 0.05) li -= 0.18;                 // chin dent
+    const grain = (((x * 73856093) ^ (y * 19349663)) >>> 0) % 997 / 997;     // stone grain so it looks old
+    li += (grain - 0.5) * 0.07;
     const t = li > 0.72 ? 0 : li > 0.55 ? 1 : li > 0.38 ? 2 : li > 0.2 ? 3 : 4;
     put(x, y, T[t]);
+    if (grain > 0.965 && t < 3) put(x, y, T[Math.min(4, t + 2)]);           // lil pits in the stone
   }
   // the two eye holes
   for (const ex of [cx - 4.8, cx + 4.8]) for (let y = 19; y < 25; y++) for (let x = Math.floor(ex - 4); x <= ex + 4; x++) {
@@ -1696,6 +1703,7 @@ function updateOracle(dt) {
 }
 function drawHooded(x, y, t) {
   if (!maskPortrait) maskPortrait = buildMaskPortrait();
+  if (!maskPortrait.kept) { maskPortrait.kept = true; PAL.keep(maskPortrait); }
   ctx.drawImage(maskPortrait, Math.round(x), Math.round(y) + Math.round(Math.sin(t * 1.3) * 1));
 }
 /* one bold letter in any colour. the glyph gets cached once in white then tinted every frame */
