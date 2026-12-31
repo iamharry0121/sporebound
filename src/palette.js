@@ -4,7 +4,7 @@
 const COLORS = [
   '#0f0d16', '#1c1a2b', '#2d2838', '#443543',      // ink
   '#33203a', '#553548', '#7c5058', '#a8776a',      // bark
-  '#3b1d4a', '#6b2a66', '#a63d7c', '#dc6a9c', '#f49ab4', '#ffc6c8', '#ffeadb',      // blossom
+  '#3b1d4a', '#6b2a66', '#a63d7c', '#dc6a9c', '#f593ba', '#ffc2d8', '#ffe9ee',      // blossom
   '#2a1d4a', '#3f2760', '#5a3272', '#7b4084', '#a1548e', '#c97096',      // dusk
   '#8c7452', '#bba47a', '#e3d3ac', '#f6ecd2',      // bone
   '#102b2e', '#1f5c58', '#2f8a80', '#5cc8b4', '#9ff4dc', '#eafff6',      // moss

@@ -1319,7 +1319,7 @@ function gardenUpdate(dt) {
   const tx = w.goal.x, ty = w.goal.y + 26;
   for (let k = 0; k < 3; k++) if (Math.random() < dt * (k ? 6 : 22)) {
     const x = k ? G.cam.x + Math.random() * VW : tx + (Math.random() - 0.5) * 320, y = k ? G.cam.y - 10 : ty - 150 - Math.random() * 100;
-    g.petals.push({ x, y, vx: -8 - Math.random() * 14, vy: 14 + Math.random() * 12, ph: Math.random() * 6, t: 0, c: Math.floor(Math.random() * 3) });
+    g.petals.push({ x, y, vx: -18 - Math.random() * 26, vy: 11 + Math.random() * 12, ph: Math.random() * 6, t: 0, c: Math.floor(Math.random() * 3) });
   }
   for (const q of g.petals) { q.t += dt; q.ph += dt * 3; q.x += (q.vx + Math.sin(q.ph) * 16) * dt; q.y += q.vy * dt; }
   g.petals = g.petals.filter(q => q.t < 9 && q.y < ty + 30);
@@ -1396,12 +1396,12 @@ function drawGardenSky(t) {
   for (let i = 0; i < 60; i++) {          // stars blink on and off
     const x = ((Math.round(hash(i * 3.1) * VW * 2 - cam.x * 0.02) % VW) + VW) % VW, y = Math.round(hash(i * 7.7) * 170), tw = Math.sin(t * (1 + hash(i) * 2) + i);
     if (tw < -0.5) continue;
-    ctx.fillStyle = i % 5 ? '#ffc6c8' : '#9ff4dc'; ctx.fillRect(x, y, 1, 1);
+    ctx.fillStyle = i % 5 ? '#ffc2d8' : '#9ff4dc'; ctx.fillRect(x, y, 1, 1);
     if (tw > 0.8 && i % 4 === 0) { ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); }
   }
   const mx = Math.round(500 - (cam.x - G.w.goal.x + VW / 2) * 0.06), my = 92;      // the moon
-  ctx.fillStyle = '#f49ab4'; VX.disc(ctx, mx, my, 50); ctx.fillStyle = '#ffc6c8'; VX.disc(ctx, mx, my, 47); ctx.fillStyle = '#ffeadb'; VX.disc(ctx, mx - 4, my - 4, 41);
-  ctx.fillStyle = '#ffc6c8'; for (const [a, b, r] of [[-18, -14, 8], [12, 8, 11], [-10, 18, 5], [16, -20, 4], [-28, 6, 3]]) VX.disc(ctx, mx + a, my + b, r);
+  ctx.fillStyle = '#f593ba'; VX.disc(ctx, mx, my, 50); ctx.fillStyle = '#ffc2d8'; VX.disc(ctx, mx, my, 47); ctx.fillStyle = '#ffe9ee'; VX.disc(ctx, mx - 4, my - 4, 41);
+  ctx.fillStyle = '#ffc2d8'; for (const [a, b, r] of [[-18, -14, 8], [12, 8, 11], [-10, 18, 5], [16, -20, 4], [-28, 6, 3]]) VX.disc(ctx, mx + a, my + b, r);
   for (let k = 0; k < 7; k++) {          // flat clouds, drifting a pixel at a time
     const sp = VW + 160, x = ((Math.round(k * 131 + t * (2 + k % 3) - cam.x * 0.05) % sp) + sp) % sp - 120, y = [60, 128, 34, 164, 96, 196, 150][k], art = CLOUDS[k % 3];
     ctx.fillStyle = ['#5a3272', '#7b4084', '#3f2760', '#a1548e', '#7b4084', '#c97096', '#a1548e'][k];
@@ -1420,13 +1420,6 @@ function drawBlossom(t) {
   if (!TREE) TREE = ART.cherry();
   const x = Math.round(G.w.goal.x) - TREE.ax, y = Math.round(G.w.goal.y) + 26 - TREE.ay;
   ctx.drawImage(TREE.c, x, y);
-  const step = Math.floor(t * 6);
-  TREE.vein.forEach(([vx, vy], i) => { const d = (step + vy) % 24; if (d < 10) { ctx.fillStyle = d < 3 ? '#e0fff8' : d < 7 ? '#9ff4dc' : '#3f8f7c'; ctx.fillRect(x + vx, y + vy, 1, 1); } });      // sap climbing the grooves
-  for (let i = 0; i < 26; i++) {      // glints in the crown
-    const tw = Math.sin(t * 2 + i * 1.7); if (tw < 0.8) continue;
-    const gx = x + 30 + Math.floor(hash(i * 9.3) * 330), gy = y + 20 + Math.floor(hash(i * 4.1) * 120);
-    ctx.fillStyle = '#ffeadb'; ctx.fillRect(gx, gy, 1, 1); if (tw > 0.94) { ctx.fillRect(gx - 1, gy, 3, 1); ctx.fillRect(gx, gy - 1, 1, 3); }
-  }
 }
 function drawPetalCarpet() {      // fallen petals, lying on the real ground
   const g = G.garden, x0 = Math.round(G.w.goal.x);
@@ -1482,7 +1475,7 @@ function drawPedestal(p, t) {
 }
 /* golden light coming down through the trees */
 function drawGodRays(cx) {
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.08; ctx.fillStyle = '#ffc6c8';
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.08; ctx.fillStyle = '#ffc2d8';
   for (let k = 0; k < 4; k++) {      // flat shafts, one pixel over every two down
     const sp = VW + 200, bx = ((Math.round(k * 211 - cx * 0.3) % sp) + sp) % sp - 160, w = 22 + (k % 3) * 14;
     for (let y = 0; y < VH; y += 2) ctx.fillRect(bx + (y >> 1), y, w, 2);

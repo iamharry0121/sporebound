@@ -1,8 +1,8 @@
 // garden art: the cherry trees, petals and small sprites. everything here is 1 art pixel = 1 game pixel
 (function () {
 'use strict';
-const BLOOM = ['#3b1d4a', '#6b2a66', '#a63d7c', '#dc6a9c', '#f49ab4', '#ffc6c8', '#ffeadb'];
-const BARK = ['#1a1024', '#33203a', '#553548', '#7c5058', '#a8776a'];
+const BLOOM = ['#3b1d4a', '#6b2a66', '#a63d7c', '#dc6a9c', '#f593ba', '#ffc2d8', '#ffe9ee'];
+const BARK = ['#190f24', '#33203a', '#553548', '#7c5058', '#a8776a'];
 
 /* stamp a sprite made of text rows. '.' is empty, every other character looks up a colour */
 function rows(c, art, x, y, pal, flip) {
@@ -26,92 +26,120 @@ function epx(art) {
   return out;
 }
 
-/* blossom lobes. 1 = shadow side, 2 = body, 3 = lit side. the light comes from the top left */
-const LOBES = [
-  ['...3333...', '.33333322.', '.333322222', '3333222222', '3332222222', '3322222221', '.222222211', '.222222111', '..2221111.', '....111...'],
-  ['..3333..', '.333322.', '33332222', '33222222', '32222221', '.2222211', '.2222111', '...111..'],
-  ['...33333....', '.3333333322.', '333333322222', '333332222222', '333222222221', '.32222222211', '.22222222111', '..222211111.', '....1111....'],
-  ['.333..', '333222', '332222', '322221', '.22211', '..11..'],
+/* blossom shapes for the edges of the crown. the insides stay flat, only the outline is blossom */
+const BUDS = [
+  ['....##....', '#...##.##.', '###.#####.', '.########.', '..########', '.#########', '########..', '##.####.#.', '...##.###.', '...#...##.'],
+  ['.#...', '###.#', '#####', '.####', '##.#.'],
+  ['...##..#', '##.##.##', '#######.', '.######.', '.#######', '########', '##.##.##', '...##...'],
+  ['.##.', '####', '####', '.##.'],
+  ['..##.....##', '..###.####.', '#..#######.', '##########.', '.##########', '..#########', '.#######..#', '####.###...', '##...##....'],
+  ['.#.', '###', '.#.'],
 ];
-const FLOWER = [['.6.', '656', '.6.'], ['66.', '656', '.66'], ['.66', '656', '66.']];
-
-/* bark: a tapered line through points [x, y, half width] */
-function limb(put, pts) {
-  for (let k = 0; k < pts.length - 1; k++) {
-    const [x0, y0, w0] = pts[k], [x1, y1, w1] = pts[k + 1], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-    const steep = Math.abs(y1 - y0) >= Math.abs(x1 - x0);
-    for (let i = 0; i <= n; i++) {
-      const f = i / n, x = Math.round(x0 + (x1 - x0) * f), y = Math.round(y0 + (y1 - y0) * f), w = Math.max(0, Math.round(w0 + (w1 - w0) * f));
-      for (let o = -w; o <= w; o++) {
-        const u = w ? o / w : 0, tone = w === 0 ? 1 : w === 1 ? (o < 0 ? 3 : o > 0 ? 0 : 2) : u < -0.7 ? 3 : u < -0.35 ? 4 : u < 0.1 ? 3 : u < 0.55 ? 2 : u < 0.9 ? 1 : 0;
-        put(steep ? x + o : x, steep ? y : y + o, tone);
-      }
-    }
-  }
-}
-/* a clump: lobes stacked back to front, dark at the bottom right, bright at the top left */
-function clump(c, cx, cy, rx, ry, pal, big) {
-  const L = [], set = big ? [0, 2, 0, 1] : [1, 3, 1, 3], step = big ? 7 : 5;
-  for (let y = -ry, row = 0; y <= ry; y += step - 1, row++) {
-    const half = rx * Math.sqrt(Math.max(0, 1 - (y / (ry + 1)) ** 2));
-    for (let x = -half + (row % 2 ? step / 2 : 0), i = 0; x <= half + 1; x += step + 1, i++) L.push([x, y, set[(row * 3 + i) % 4], row * 5 + i]);
-  }
-  // back rows first, the lit lobes land on top
-  L.sort((a, b) => (b[1] + b[0] * 0.35) - (a[1] + a[0] * 0.35));
-  for (const [x, y, s, id] of L) {
-    const art = LOBES[s], d = (x / rx) * 0.45 + (y / ry) * 0.9;                // -1 lit .. 1 shaded
-    const base = d > 0.62 ? 0 : d > 0.1 ? 1 : d > -0.5 ? 2 : 3;
-    rows(c, art, cx + x - art[0].length / 2, cy + y - art.length / 2 + (id % 3) - 1, { 1: pal[base], 2: pal[base + 1], 3: pal[base + 2] });
-  }
-  return L;
-}
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function dice(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
 
-/* the great cherry tree. trunk, limbs and every clump are placed by hand */
+/* one flat shape made of ovals [x, y, rx, ry], with blossoms stamped along its edge at uneven gaps */
+function shape(c, W, H, ovals, col, rnd, small) {
+  const M = new Uint8Array(W * H), edge = [];
+  for (const [ox, oy, rx, ry] of ovals) for (let y = Math.max(0, Math.ceil(oy - ry)); y <= Math.min(H - 1, oy + ry); y++) {
+    const w = rx * Math.sqrt(Math.max(0, 1 - ((y - oy) / ry) ** 2)); for (let x = Math.max(0, Math.round(ox - w)); x <= Math.min(W - 1, ox + w); x++) M[y * W + x] = 1;
+  }
+  c.fillStyle = col;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (M[y * W + x]) {
+    c.fillRect(x, y, 1, 1); if (!M[y * W + x - 1] || !M[y * W + x + 1] || !M[(y - 1) * W + x] || !M[(y + 1) * W + x]) edge.push([x, y]);
+  }
+  const put = [];
+  for (let k = edge.length - 1; k > 0; k--) { const r = Math.floor(rnd() * (k + 1)); [edge[k], edge[r]] = [edge[r], edge[k]]; }
+  for (const [x, y] of edge) {
+    const gap = small ? 4 + rnd() * 3 : 8 + rnd() * 5; if (put.some(q => Math.hypot(q[0] - x, q[1] - y) < gap)) continue;
+    put.push([x, y]);
+    const b = BUDS[small ? [1, 3, 1, 1][Math.floor(rnd() * 4)] : [0, 2, 4, 0, 4, 1][Math.floor(rnd() * 6)]];
+    rows(c, b, x - (b[0].length >> 1), y - (b.length >> 1), { '#': col }, rnd() < 0.5);
+  }
+}
+/* a tier of the crown: shaded belly, body, moonlit top. bumps give it a lumpy cloud outline */
+function tier(c, W, H, [x, y, rx, ry], tones, rnd, small) {
+  const at = (dx, dy, sx, sy) => [x + dx * rx, y + dy * ry, rx * sx, ry * sy];
+  const n = Math.max(3, Math.round(rx / (small ? 7 : 11))), body = [], belly = [at(0, 0.5, 0.78, 0.5)], lit = [], top = [];
+  for (let i = 0; i < n; i++) {      // round lumps along the tier, taller in the middle, each with its own light
+    const f = n > 1 ? i / (n - 1) * 2 - 1 : 0, r = (0.5 + rnd() * 0.25) * ry, dx = f * (rx - r * 0.9), dy = f * f * ry * 0.45 - ry * (0.18 + rnd() * 0.3), k = 1.25 + rnd() * 0.3;
+    body.push([x + dx, y + dy, r * k, r]); belly.push([x + dx * 0.92, y + dy + ry * (0.75 + rnd() * 0.3), r * k * 0.9, r * 0.7]);
+    if (f > -0.75) lit.push([x + dx + r * 0.2, y + dy - r * 0.34, r * k * 0.95, r * 0.66]);
+    if (f > -0.1) top.push([x + dx + r * 0.36, y + dy - r * 0.56, r * k * 0.66, r * 0.4]);
+  }
+  body.push(at(0, -0.05, 0.8, 0.42));
+  shape(c, W, H, belly, tones[0], rnd, small); shape(c, W, H, body, tones[1], rnd, small);
+  if (tones[2]) shape(c, W, H, lit, tones[2], rnd, small);
+  if (tones[3]) shape(c, W, H, top, tones[3], rnd, true);
+  if (!small) for (const [bx, by, brx, bry] of body.slice(0, n)) {      // single blossoms where light breaks into shade
+    const b = BUDS[rnd() < 0.5 ? 1 : 3], px = bx - brx * (0.2 + rnd() * 0.5), py = by + bry * (0.35 + rnd() * 0.4); rows(c, b, px, py, { '#': tones[2] }); if (rnd() < 0.5) rows(c, BUDS[5], px + 7, py + 4, { '#': tones[1] });
+  }
+}
+
+/* smooth path through hand placed points [x, y, half width] */
+function path(pts, step = 0.02) {
+  const out = [], g = i => pts[Math.max(0, Math.min(pts.length - 1, i))];
+  for (let i = 0; i < pts.length - 1; i++) for (let f = 0; f < 1; f += step) {
+    const [p, q, r, s] = [g(i - 1), g(i), g(i + 1), g(i + 2)];
+    out.push([0, 1, 2].map(k => 0.5 * (2 * q[k] + (r[k] - p[k]) * f + (2 * p[k] - 5 * q[k] + 4 * r[k] - s[k]) * f * f + (3 * q[k] - p[k] - 3 * r[k] + s[k]) * f * f * f)));
+  }
+  out.push(pts[pts.length - 1]); return out;
+}
+/* bark follows the path. tone(u, s) picks a flat colour: u goes across from -1 to 1, s along from 0 to 1 */
+function bark(c, pts, pal, tone) {
+  const P = path(pts, 0.008);
+  P.forEach(([x, y, w], i) => {
+    const [nx, ny] = P[Math.min(P.length - 1, i + 1)], [mx, my] = P[Math.max(0, i - 1)], L = Math.hypot(nx - mx, ny - my) || 1, px = -(ny - my) / L, py = (nx - mx) / L, n = Math.ceil(w * 2.5) || 1;
+    for (let k = -n; k <= n; k++) { const u = k / n; c.fillStyle = pal[tone(u, i / P.length)]; c.fillRect(Math.round(x + px * u * w), Math.round(y + py * u * w), 1, 1); }
+  });
+}
+const twig = () => 0, limb = u => (u < -0.35 ? 1 : 0);
+
+/* the great cherry tree. it leans over whoever stands under it, and the moon lights it from the right */
 function cherry() {
-  const W = 392, H = 266, c = canvas(W, H), x = c.getContext('2d'), bark = (px, py, t) => { x.fillStyle = BARK[t]; x.fillRect(px, py, 1, 1); };
-  const back = [[74, 128, 40, 22], [318, 126, 42, 22], [140, 74, 44, 26], [252, 70, 46, 26], [196, 44, 46, 24], [196, 104, 44, 22]];
-  const front = [[36, 146, 27, 17], [356, 144, 27, 17], [100, 98, 38, 24], [294, 94, 40, 24], [62, 112, 28, 17], [334, 106, 28, 17],
-    [92, 152, 26, 14], [300, 152, 28, 14], [152, 48, 38, 22], [242, 44, 40, 22], [196, 24, 36, 16], [150, 112, 27, 15], [244, 114, 28, 15], [198, 76, 36, 20]];
-  const shade = [BLOOM[0], BLOOM[0], BLOOM[1], BLOOM[1], BLOOM[2], BLOOM[2]];
-  for (const [cx, cy, rx, ry] of back) clump(x, cx, cy + 6, rx, ry, shade, true);
-  // twigs first, then the big limbs, then the trunk over the joins
-  for (const p of [
-    [[150, 172, 2], [118, 160, 2], [96, 150, 1], [70, 146, 1], [44, 150, 0]], [[118, 160, 2], [104, 134, 1], [88, 112, 1], [70, 104, 0]],
-    [[246, 170, 2], [276, 158, 2], [302, 150, 1], [330, 144, 1], [352, 148, 0]], [[276, 158, 2], [288, 132, 1], [304, 108, 1], [322, 100, 0]],
-    [[178, 150, 2], [160, 122, 2], [152, 96, 1], [146, 62, 0]], [[216, 148, 2], [234, 120, 2], [242, 92, 1], [250, 56, 0]], [[197, 150, 3], [198, 116, 2], [194, 84, 1], [198, 44, 0]],
-    [[190, 208, 7], [176, 186, 6], [150, 172, 4], [124, 163, 2]], [[204, 206, 7], [222, 184, 6], [246, 170, 4], [272, 160, 2]],
-    [[192, 200, 7], [182, 172, 5], [176, 146, 3], [164, 126, 2]], [[202, 200, 7], [212, 170, 5], [218, 146, 3], [230, 124, 2]], [[197, 204, 7], [198, 170, 5], [197, 146, 3]],
-  ]) limb(bark, p);
-  // roots, then the trunk with a slow S bend
-  for (const p of [[[186, 240, 5], [168, 251, 3], [146, 257, 2], [122, 259, 0]], [[208, 240, 5], [226, 251, 3], [250, 257, 2], [276, 259, 0]],
-    [[190, 244, 5], [180, 255, 3], [166, 260, 1]], [[204, 244, 5], [214, 255, 3], [230, 260, 1]]]) limb(bark, p);
-  limb(bark, [[197, 192, 9], [193, 206, 10], [190, 220, 11], [193, 234, 13], [197, 246, 16], [198, 258, 19]]);
-  // bark grooves and a knot
-  for (const [gx, gy, n, d] of [[194, 200, 14, -1], [199, 206, 16, -1], [187, 216, 14, 0], [195, 222, 20, 1], [184, 230, 18, 0], [203, 232, 22, 1], [190, 238, 18, 1], [180, 244, 13, -1]])
-    for (let i = 0; i < n; i++) bark(gx + Math.trunc(i * d / 7), gy + i, i < 2 || i > n - 3 ? 1 : 0);
-  rows(x, ['.1111.', '144401', '140001', '130001', '.1331.'], 192, 214, BARK);
-  for (const [cx, cy, rx, ry] of front) clump(x, cx, cy, rx, ry, BLOOM, true);
-  // single flowers: along the lit edges and hanging off the ends
-  const F = { 6: BLOOM[6], 5: BLOOM[4] }, S = { 6: BLOOM[4], 5: BLOOM[2] };
-  [[24, 134], [42, 128], [50, 98], [66, 94], [84, 78], [104, 74], [76, 88], [128, 34], [146, 26], [166, 32], [180, 10], [198, 6], [216, 12], [226, 26], [244, 20], [262, 30],
-    [274, 74], [292, 70], [312, 78], [322, 92], [340, 90], [344, 130], [362, 128], [134, 98], [152, 98], [228, 100], [246, 100], [180, 58], [200, 58], [212, 66], [110, 88], [286, 86]].forEach(([fx, fy], i) => rows(x, FLOWER[i % 3], fx, fy, F));
-  [[14, 160], [28, 168], [50, 164], [76, 168], [104, 168], [124, 126], [150, 130], [184, 98], [214, 98], [238, 132], [266, 130], [284, 168], [312, 168], [338, 164], [366, 164], [378, 156], [120, 116], [274, 114]].forEach(([fx, fy], i) => rows(x, FLOWER[i % 3], fx, fy, S));
-  // sap lights up the grooves, two frames
-  const vein = [];
-  for (const [vx, vy, n] of [[196, 200, 9], [190, 212, 11], [186, 232, 10], [197, 236, 12], [202, 246, 9]]) for (let i = 0; i < n; i++) if (i % 4 !== 3) vein.push([vx + (i >> 2), vy + i]);
-  return { c, vein, ax: 198, ay: 259 };
+  const W = 404, H = 264, c = canvas(W, H), x = c.getContext('2d'), rnd = dice(77), B = BLOOM;
+  const far = [B[2], B[3], B[4]], mid = [B[2], B[4], B[5]], near = [B[3], B[4], B[5], B[6]];
+  // the dark inside of the crown
+  shape(x, W, H, [[112, 126, 74, 17], [70, 128, 40, 12], [206, 112, 100, 30], [296, 124, 62, 17], [330, 126, 34, 12]], B[1], rnd);
+  shape(x, W, H, [[92, 134, 50, 8], [150, 128, 40, 12], [312, 132, 44, 8]], B[2], rnd);
+  // branches, thin and forking, over the dark
+  for (const b of [
+    [[207, 158, 6], [188, 146, 4], [160, 142, 3], [128, 139, 2], [96, 132, 1], [66, 130, 0]], [[128, 139, 2], [112, 128, 1], [92, 121, 0]], [[160, 142, 3], [146, 128, 2], [128, 116, 1], [118, 104, 0]],
+    [[146, 128, 1], [148, 114, 1], [142, 100, 0]], [[188, 146, 4], [180, 128, 2], [170, 112, 1], [168, 94, 0]], [[96, 132, 1], [84, 139, 0], [72, 141, 0]],
+    [[208, 154, 6], [211, 134, 4], [204, 114, 3], [208, 92, 1], [204, 76, 0]], [[211, 134, 3], [224, 118, 2], [232, 100, 1], [230, 84, 0]],
+    [[209, 160, 6], [226, 146, 4], [250, 141, 3], [280, 136, 2], [310, 134, 1], [344, 127, 0]], [[250, 141, 3], [262, 126, 2], [268, 110, 1], [280, 98, 0]], [[280, 136, 2], [296, 124, 1], [306, 112, 0]], [[262, 126, 1], [250, 114, 1], [248, 100, 0]],
+  ]) bark(x, b, BARK, b[0][2] > 2 ? limb : twig);
+  // roots, then the trunk: a slow twist, wide at the foot
+  for (const r of [[[254, 246, 7], [268, 253, 4], [278, 257, 2], [287, 262, 0]], [[238, 246, 7], [220, 254, 4], [204, 257, 2], [186, 262, 0]], [[250, 250, 6], [262, 258, 3], [278, 263, 1]], [[242, 250, 6], [234, 259, 3], [222, 263, 1]]]) bark(x, r, BARK, u => (u < -0.4 ? 2 : u < 0.2 ? 1 : 0));
+  bark(x, [[246, 264, 23], [246, 250, 17], [243, 234, 13], [234, 216, 11], [220, 199, 10], [208, 182, 9], [205, 166, 9], [209, 150, 7]], BARK, (u, s) => {
+    const v = -u + Math.sin(s * 7) * 0.16;                                                       // the right side faces the moon
+    if (v < -0.72) return 3; if (v < -0.5) return 2;
+    if (Math.abs(v + 0.18 - s * 0.25) < 0.09 && s > 0.06 && s < 0.7) return 0;                     // long folds that twist with the trunk
+    if (v > -0.12 + s * 0.25 && v < 0.06 + s * 0.25 && s < 0.62) return 2;
+    if (Math.abs(v - 0.42 + s * 0.2) < 0.07 && s < 0.5) return 2;
+    return v < 0.34 ? 1 : 0;
+  });
+  // the crown, back to front. low and long on the left, high on the right
+  for (const [t, k] of [
+    [[236, 28, 40, 20], near], [[180, 48, 38, 18], far], [[296, 50, 40, 18], mid], [[232, 60, 50, 19], near],
+    [[122, 76, 42, 16], far], [[342, 82, 38, 16], mid], [[172, 82, 46, 17], mid], [[284, 86, 50, 17], near],
+    [[66, 104, 40, 13], mid], [[366, 112, 27, 10], near], [[222, 104, 46, 14], mid], [[118, 110, 44, 14], near], [[320, 110, 38, 12], mid], [[42, 124, 26, 8], mid],
+  ]) tier(x, W, H, t, k, rnd);
+  // a few loose blossoms coming off the ends
+  for (const [px, py, k, t] of [[6, 128, 5, 5], [16, 138, 3, 4], [58, 140, 5, 3], [102, 141, 3, 3], [150, 128, 5, 4], [396, 126, 5, 5], [384, 134, 3, 4], [350, 140, 5, 3], [310, 142, 5, 3], [262, 126, 5, 4]]) rows(x, BUDS[k], px, py, { '#': B[t] });
+  return { c, ax: 192, ay: 259 };
 }
 /* small trees for the far grove, drawn small instead of shrunk */
 function grove(kind) {
-  const W = 120, H = 108, c = canvas(W, H), x = c.getContext('2d'), pal = ['#5a3a72', '#6d4482', '#824f90', '#965c9c', '#a86aa6', '#b878ae'], bk = ['#46305e', '#46305e', '#503768', '#5a3a72', '#5a3a72'];
-  const bark = (px, py, t) => { x.fillStyle = bk[t]; x.fillRect(px, py, 1, 1); };
+  const W = 128, H = 104, c = canvas(W, H), x = c.getContext('2d'), rnd = dice(kind ? 31 : 12), pal = ['#5a3272', '#6d4482', '#824f90', '#a1548e'], wood = ['#46305e', '#503768'];
   if (kind) {
-    limb(bark, [[60, 107, 5], [58, 88, 3], [62, 70, 3], [60, 50, 2]]); limb(bark, [[60, 74, 2], [42, 60, 1], [28, 54, 0]]); limb(bark, [[62, 72, 2], [80, 58, 1], [94, 52, 0]]);
-    for (const k of [[28, 52, 18, 11], [94, 50, 18, 11], [48, 36, 20, 13], [76, 34, 20, 13], [62, 20, 18, 10], [62, 50, 15, 8]]) clump(x, ...k, pal, false);
+    shape(x, W, H, [[62, 54, 46, 11]], pal[0], rnd, true);
+    bark(x, [[60, 104, 6], [58, 90, 4], [66, 76, 3], [62, 60, 2]], wood, limb); bark(x, [[64, 74, 2], [46, 62, 1], [28, 58, 0]], wood, twig); bark(x, [[65, 74, 2], [82, 62, 1], [100, 58, 0]], wood, twig);
+    for (const t of [[70, 27, 24, 13], [44, 34, 25, 12], [94, 38, 22, 11], [62, 42, 28, 11], [24, 50, 18, 7], [104, 52, 16, 6]]) tier(x, W, H, t, pal.slice(1), rnd, true);
   } else {
-    limb(bark, [[56, 107, 4], [60, 92, 3], [57, 78, 2]]); limb(bark, [[58, 82, 2], [44, 72, 1], [34, 68, 0]]); limb(bark, [[58, 80, 1], [74, 70, 1], [84, 66, 0]]);
-    for (const k of [[36, 66, 14, 9], [82, 64, 14, 9], [48, 54, 15, 10], [70, 52, 16, 10], [59, 42, 13, 7]]) clump(x, ...k, pal, false);
+    shape(x, W, H, [[60, 66, 34, 9]], pal[0], rnd, true);
+    bark(x, [[70, 104, 5], [68, 92, 3], [58, 82, 3], [60, 68, 1]], wood, limb); bark(x, [[59, 80, 1], [44, 72, 1], [32, 70, 0]], wood, twig); bark(x, [[60, 80, 1], [76, 70, 0], [86, 68, 0]], wood, twig);
+    for (const t of [[56, 42, 21, 11], [80, 52, 19, 9], [38, 54, 19, 9], [60, 58, 22, 8]]) tier(x, W, H, t, pal.slice(1), rnd, true);
   }
   return c;
 }
